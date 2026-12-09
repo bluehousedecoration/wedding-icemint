@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { MediaListItem } from '../config/mediaApi'
 import { useMediaAlbum } from '../hooks/useMediaAlbum'
 import type { MediaAlbumKey } from '../config/mediaApi'
@@ -11,6 +12,8 @@ type MediaVideoListProps = {
   unlockAt?: string
   previewSeconds?: number
   variant?: 'default' | 'compact'
+  /** แถวปุ่มคู่กับขยายเต็มจอ (ใช้บนหน้าแรกแบบ compact) */
+  companionLink?: { to: string; label: string }
 }
 
 function PreviewVideoPlayer({
@@ -58,6 +61,7 @@ export function MediaVideoList({
   unlockAt,
   previewSeconds = 45,
   variant = 'default',
+  companionLink,
 }: MediaVideoListProps) {
   const { items, loading, error, hasMore, loadMore, loadingMore, enabled, demoMode } =
     useMediaAlbum(albumKey, 10)
@@ -117,10 +121,19 @@ export function MediaVideoList({
           />
           {!compact ? <p className="media-video-name">{item.name}</p> : null}
           {allowFullscreen ? (
-            <div className="stack-actions">
+            <div
+              className={
+                compact && companionLink ? 'media-video-action-row' : 'stack-actions stack-actions--inline'
+              }
+            >
               <button type="button" className="action primary" onClick={() => setActive(item)}>
                 ขยายเต็มจอ
               </button>
+              {compact && companionLink ? (
+                <Link className="action" to={companionLink.to}>
+                  {companionLink.label}
+                </Link>
+              ) : null}
             </div>
           ) : null}
         </article>

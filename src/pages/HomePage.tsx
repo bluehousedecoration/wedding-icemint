@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { GiftEnvelope } from '../components/GiftEnvelope'
 import { HomeActionMenu } from '../components/HomeActionMenu'
 import { HomePreweddingTeaser } from '../components/HomePreweddingTeaser'
@@ -67,9 +67,8 @@ export function HomePage() {
           <h1>{siteContent.couple}</h1>
           <p className="sub couple-names">{siteContent.coupleFullNames}</p>
           <p className="sub home-lead">
-            ทุกช่วงเวลาที่ผ่านมา...ทำให้เราได้พบกัน
-            <br />
-            และทุกช่วงเวลาจากนี้... เราขอใช้ชีวิตกันไปในเส้นทางเดียวกันตลอดไป
+            ทุกช่วงเวลาที่ผ่านมา...ทำให้เราได้พบกัน และทุกช่วงเวลาจากนี้...
+            เราขอใช้ชีวิตกันไปในเส้นทางเดียวกันตลอดไป
           </p>
           <p className="date">{siteContent.weddingDate}</p>
           <p className="venue">{siteContent.venue}</p>
@@ -77,24 +76,28 @@ export function HomePage() {
 
         <section className="gallery-sheet home-teaser" aria-labelledby="home-bts-heading">
           <div className="home-teaser-head">
-            <h2 id="home-bts-heading" className="gallery-kicker">
-              {video.title}
+            <h2 id="home-bts-heading" className="gallery-kicker home-section-title">
+              Behind the Scenes
             </h2>
-            <p className="gallery-caption">{video.subtitle}</p>
+            <p className="gallery-caption">ICE &amp; MINT · {video.subtitle}</p>
           </div>
           {video.mediaAlbumKey ? (
-            <MediaVideoList albumKey={video.mediaAlbumKey} variant="compact" />
+            <MediaVideoList
+              albumKey={video.mediaAlbumKey}
+              variant="compact"
+              companionLink={{
+                to: '/pre-wedding#behind-the-scenes',
+                label: 'ดู Behind the Scenes',
+              }}
+            />
           ) : (
             <p className="coming-soon">วิดีโอจะเปิดให้ชมเร็ว ๆ นี้</p>
           )}
-          <Link className="action home-teaser-cta" to="/pre-wedding#behind-the-scenes">
-            ดู Behind the Scenes
-          </Link>
         </section>
 
         <section className="gallery-sheet home-teaser" aria-labelledby="home-prewedding-heading">
           <div className="home-teaser-head">
-            <h2 id="home-prewedding-heading" className="gallery-kicker">
+            <h2 id="home-prewedding-heading" className="gallery-kicker home-section-title">
               รูป Pre-Wedding
             </h2>
             <p className="gallery-caption">แตะหมวดเพื่อดูต่อในอัลบั้มเต็ม</p>

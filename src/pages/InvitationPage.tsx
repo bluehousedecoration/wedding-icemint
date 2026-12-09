@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { GiftEnvelope } from '../components/GiftEnvelope'
 import { InvitationCardStack } from '../components/InvitationCardStack'
 import { PageLayout } from '../components/PageLayout'
 import { siteContent } from '../config/siteContent'
@@ -11,25 +11,28 @@ export function InvitationPage() {
   const page = siteContent.invitationPage
 
   return (
-    <PageLayout title="การ์ดเชิญ" contentClassName="page page--gallery">
-      <header className="hero compact gallery-hero">
+    <PageLayout title="การ์ดเชิญ" contentClassName="page page--gallery page--invitation">
+      <header className="hero compact gallery-hero invitation-hero">
         <p className="eyebrow">{page.eyebrow}</p>
         <h1>{page.title}</h1>
         <p className="sub">{page.subtitle}</p>
       </header>
 
-      <section className="gallery-sheet invitation-sheet" aria-label="การ์ดเชิญ">
-        <InvitationCardStack
-          frontUrl={frontUrl}
-          backUrl={backUrl}
-          loading={pdfLoading}
-          fallbackImagePath={fallbackPath}
-        />
-        <p className="gallery-caption invitation-flip-hint">เลื่อนนิ้วซ้าย–ขวาเพื่อพลิกการ์ด</p>
-        <Link className="action gift-jump" to="/#gift-envelope">
-          ใส่ซองอวยพรให้บ่าวสาว
-        </Link>
-      </section>
+      <div className="invitation-stack">
+        <section className="gallery-sheet invitation-sheet" aria-label="การ์ดเชิญ">
+          <InvitationCardStack
+            frontUrl={frontUrl}
+            backUrl={backUrl}
+            loading={pdfLoading}
+            fallbackImagePath={fallbackPath}
+          />
+          <a className="action gift-jump" href="#gift-envelope">
+            ใส่ซองอวยพรให้บ่าวสาว
+          </a>
+        </section>
+
+        <GiftEnvelope />
+      </div>
     </PageLayout>
   )
 }
