@@ -5,25 +5,14 @@ import { MAX_VIDEO_BYTES } from '../config'
 import { albumPrefix, getMediaBucket } from '../gcsMedia'
 import { buildPhotoThumb } from '../imageThumb'
 import { thumbObjectName } from '../mediaUrls'
-import {
-  isSectionId,
-  isWeddingDaySectionId,
-  PREWEDDING,
-  readAlbumIndex,
-  WEDDING_DAY,
-} from '../preweddingAlbums'
+import { resolveTeamObjectName, validateTeamMime } from '../teamObjectName'
+import { compressTeamVideoInBucket, isTeamVideoAlbum } from '../videoTranscode'
 import {
   isTeamAlbum,
   MAX_TEAM_PHOTO_BYTES,
   TEAM_ALBUMS,
   teamTokenMatches,
 } from '../teamAccess'
-
-function safeFileName(name: string): string {
-  const base = name.split(/[/\\]/).pop() ?? 'upload'
-  const cleaned = base.replace(/[^\w.\-]+/g, '_').slice(0, 80)
-  return cleaned || 'upload'
-}
 
 async function requestBodyBuffer(req: Request): Promise<Buffer> {
   const raw = (req as Request & { rawBody?: Buffer }).rawBody
@@ -88,13 +77,13 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
 
     bb.on('finish', async () => {
       try {
-        const albumMeta = isTeamAlbum(album) ? TEAM_ALBUMS[album] : null
-        const maxBytes = albumMeta?.kind === 'video' ? MAX_VIDEO_BYTES : MAX_TEAM_PHOTO_BYTES
-        if (!teamTokenMatches(token) || !albumMeta) {
+        if (!teamTokenMatches(token) || !isTeamAlbum(album)) {
           res.status(404).json({ error: 'not_found' })
           resolve()
           return
         }
+        const albumMeta = TEAM_ALBUMS[album]
+        const maxBytes = albumMeta.kind === 'video' ? MAX_VIDEO_BYTES : MAX_TEAM_PHOTO_BYTES
         if (fileTooLarge || (fileBuffer && fileBuffer.length > maxBytes)) {
           res.status(413).json({ error: 'file_too_large' })
           resolve()
@@ -105,35 +94,19 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
           resolve()
           return
         }
-        const expect = albumMeta.kind === 'video' ? 'video/' : 'image/'
-        if (!fileMime.startsWith(expect)) {
+        if (!validateTeamMime(album, fileMime)) {
           res.status(400).json({ error: 'invalid_mime' })
           resolve()
           return
         }
 
-        let objectName = `${albumPrefix(album)}${Date.now()}-${safeFileName(fileName)}`
-        if (album === PREWEDDING && section) {
-          if (!isSectionId(section)) {
-            res.status(400).json({ error: 'invalid_section' })
-            resolve()
-            return
-          }
-          const { albums } = await readAlbumIndex(bucket)
-          if (!albums.some((item) => item.id === section)) {
-            res.status(400).json({ error: 'invalid_section' })
-            resolve()
-            return
-          }
-          objectName = `${PREWEDDING}/${section}/${Date.now()}-${safeFileName(fileName)}`
-        } else if (album === WEDDING_DAY) {
-          if (!section || !isWeddingDaySectionId(section)) {
-            res.status(400).json({ error: 'invalid_section' })
-            resolve()
-            return
-          }
-          objectName = `${WEDDING_DAY}/${section}/${Date.now()}-${safeFileName(fileName)}`
+        const resolved = await resolveTeamObjectName(bucket, album, fileName, section)
+        if ('error' in resolved) {
+          res.status(400).json({ error: resolved.error })
+          resolve()
+          return
         }
+        const objectName = resolved.objectName
         await bucket.file(objectName).save(fileBuffer, {
           contentType: fileMime,
           resumable: false,
@@ -149,6 +122,8 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
               metadata: { cacheControl: 'public, max-age=31536000, immutable' },
             })
           }
+        } else if (fileMime.startsWith('video/') && isTeamVideoAlbum(album)) {
+          await compressTeamVideoInBucket(bucket, objectName)
         }
 
         invalidateAlbumListCache(albumPrefix(album))

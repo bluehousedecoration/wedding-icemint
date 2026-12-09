@@ -13,6 +13,8 @@ import {
 import { handleShare } from './handlers/share'
 import { handleTeamPage } from './handlers/teamPage'
 import { handleTeamUpload } from './handlers/teamUpload'
+import { handleTeamUploadComplete } from './handlers/teamUploadComplete'
+import { handleTeamUploadPrepare } from './handlers/teamUploadPrepare'
 import { isMediaBucketConfigured, MEDIA_BUCKET } from './gcsMedia'
 
 const uploadCounts = new Map<string, { count: number; reset: number }>()
@@ -49,14 +51,19 @@ function rateLimitUpload(
 function publicBaseFromReq(req: express.Request): string {
   const envBase = process.env.MEDIA_PUBLIC_BASE?.replace(/\/$/, '')
   if (envBase) return envBase
-  const host = req.get('host')
+  const host = req.get('host') ?? ''
   const proto = req.get('x-forwarded-proto') ?? 'https'
   const path = req.originalUrl || req.url
   const idx = path.indexOf('/media/')
-  if (idx >= 0) {
+  if (idx > 0) {
     return `${proto}://${host}${path.slice(0, idx)}`
   }
-  return `${proto}://${host}`
+  let base = `${proto}://${host}`
+  // คำขอแบบ …cloudfunctions.net/media/… ไม่มีชื่อฟังก์ชันใน path
+  if (host.includes('.cloudfunctions.net') && !base.endsWith('/mediaApi')) {
+    base = `${base}/mediaApi`
+  }
+  return base
 }
 
 function createApp(): express.Express {
@@ -165,6 +172,24 @@ function createApp(): express.Express {
     }
   })
 
+  app.post('/media/team/prepare', async (req, res) => {
+    if (!rateLimitUpload(req, res, 120)) return
+    try {
+      await handleTeamUploadPrepare(req, res)
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'upload_failed' })
+    }
+  })
+
+  app.post('/media/team/complete', async (req, res) => {
+    if (!rateLimitUpload(req, res, TEAM_UPLOAD_LIMIT)) return
+    try {
+      await handleTeamUploadComplete(req, res)
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'upload_failed' })
+    }
+  })
+
   app.get('/go/:album', (req, res) => {
     handleTeamPage(req, res)
   })
@@ -198,8 +223,8 @@ const mediaApp = createApp()
 export const mediaApi = onRequest(
   {
     region: 'asia-southeast1',
-    memory: '512MiB',
-    timeoutSeconds: 120,
+    memory: '4GiB',
+    timeoutSeconds: 540,
     cors: false,
     secrets: [
       'GOOGLE_SERVICE_ACCOUNT_JSON',
