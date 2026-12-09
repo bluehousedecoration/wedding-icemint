@@ -5,6 +5,7 @@ import {
   fetchMediaSections,
   isMediaApiConfigured,
   moveMediaFiles,
+  setMediaSectionCover,
   type MediaListItem,
   type MediaSection,
 } from '../config/mediaApi'
@@ -13,6 +14,7 @@ function statusText(code: string): string {
   if (code === 'title_exists') return 'มีอัลบั้มชื่อนี้อยู่แล้ว'
   if (code === 'invalid_title') return 'ตั้งชื่ออัลบั้ม 1–40 ตัวอักษร'
   if (code === 'invalid_section') return 'เลือกอัลบั้มที่จะย้ายเข้า'
+  if (code === 'invalid_cover') return 'เลือกรูปในอัลบั้มนี้เท่านั้น'
   return 'ทำไม่สำเร็จ — ลองอีกครั้ง'
 }
 
@@ -27,6 +29,12 @@ export function PreweddingOrganizer() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+
+  const [coverSection, setCoverSection] = useState('')
+  const [coverItems, setCoverItems] = useState<MediaListItem[]>([])
+  const [coverPage, setCoverPage] = useState(1)
+  const [coverHasMore, setCoverHasMore] = useState(false)
+  const [coverLoading, setCoverLoading] = useState(false)
 
   const load = useCallback(async (nextPage: number, append: boolean) => {
     setLoading(true)
@@ -43,6 +51,12 @@ export function PreweddingOrganizer() {
         if (current && nextSections.some((item) => item.id === current)) return current
         return nextSections.find((item) => item.id !== 'unsorted')?.id ?? ''
       })
+      setCoverSection((current) => {
+        if (current && nextSections.some((item) => item.id === current && item.id !== 'unsorted')) {
+          return current
+        }
+        return nextSections.find((item) => item.id !== 'unsorted')?.id ?? ''
+      })
     } catch (err) {
       setMessage(statusText(err instanceof Error ? err.message : ''))
     } finally {
@@ -50,11 +64,35 @@ export function PreweddingOrganizer() {
     }
   }, [])
 
+  const loadCoverPhotos = useCallback(async (sectionId: string, nextPage: number, append: boolean) => {
+    if (!sectionId) return
+    setCoverLoading(true)
+    try {
+      const list = await fetchMediaList('prewedding', nextPage, 24, sectionId)
+      setCoverItems((prev) => (append ? [...prev, ...list.items] : list.items))
+      setCoverHasMore(list.hasMore)
+      setCoverPage(nextPage)
+    } catch (err) {
+      setMessage(statusText(err instanceof Error ? err.message : ''))
+    } finally {
+      setCoverLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     void load(1, false)
   }, [load])
 
+  useEffect(() => {
+    if (!coverSection) {
+      setCoverItems([])
+      return
+    }
+    void loadCoverPhotos(coverSection, 1, false)
+  }, [coverSection, loadCoverPhotos])
+
   const named = sections.filter((item) => item.id !== 'unsorted')
+  const coverMeta = named.find((item) => item.id === coverSection) ?? null
 
   if (!isMediaApiConfigured()) {
     return (
@@ -76,6 +114,7 @@ export function PreweddingOrganizer() {
       const created = await createMediaSection(next)
       setTitle('')
       setTarget(created.id)
+      setCoverSection(created.id)
       setMessage(`สร้างอัลบั้ม ${created.title} แล้ว`)
       await load(1, false)
     } catch (err) {
@@ -98,6 +137,26 @@ export function PreweddingOrganizer() {
       setSelected([])
       setMessage(`ย้ายแล้ว ${moved.toLocaleString('th-TH')} รูป`)
       await load(1, false)
+      if (coverSection === target) {
+        await loadCoverPhotos(coverSection, 1, false)
+      }
+    } catch (err) {
+      setMessage(statusText(err instanceof Error ? err.message : ''))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function pickCover(fileId: string) {
+    if (!coverSection || busy) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const updated = await setMediaSectionCover(coverSection, fileId)
+      setSections((current) =>
+        current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+      )
+      setMessage(`ตั้งปกอัลบั้ม ${updated.title} แล้ว`)
     } catch (err) {
       setMessage(statusText(err instanceof Error ? err.message : ''))
     } finally {
@@ -138,14 +197,80 @@ export function PreweddingOrganizer() {
       {named.length > 0 ? (
         <ul className="organizer-albums">
           {named.map((item) => (
-            <li key={item.id}>
-              {item.title} · {item.count.toLocaleString('th-TH')} รูป
+            <li key={item.id} className="organizer-album-row">
+              {item.coverUrl ? (
+                <img className="organizer-album-thumb" src={item.coverUrl} alt="" />
+              ) : (
+                <span className="organizer-album-thumb organizer-album-thumb-empty" />
+              )}
+              <span>
+                {item.title} · {item.count.toLocaleString('th-TH')} รูป
+              </span>
             </li>
           ))}
         </ul>
       ) : (
         <p className="gallery-caption">ยังไม่มีอัลบั้มที่ตั้งชื่อ</p>
       )}
+
+      {named.length > 0 ? (
+        <div className="organizer-cover-block">
+          <h3 className="organizer-subheading">ปกอัลบั้ม</h3>
+          <p className="gallery-caption">แตะรูปในอัลบั้มเพื่อกำหนดภาพหน้าปกที่แขกเห็น — ถ้าไม่เลือก จะใช้รูปล่าสุดในอัลบั้ม</p>
+          <label className="field-label" htmlFor="cover-section">
+            อัลบั้ม
+          </label>
+          <select
+            id="cover-section"
+            className="field-input"
+            value={coverSection}
+            onChange={(event) => setCoverSection(event.target.value)}
+          >
+            {named.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+          {coverMeta && coverMeta.count === 0 ? (
+            <p className="coming-soon">ยังไม่มีรูปในอัลบั้มนี้ — ย้ายรูปเข้าก่อน</p>
+          ) : null}
+          {coverMeta && coverMeta.count > 0 && coverLoading && coverItems.length === 0 ? (
+            <p className="status">กำลังโหลดรูปในอัลบั้ม…</p>
+          ) : null}
+          {coverItems.length > 0 ? (
+            <ul className="organize-grid">
+              {coverItems.map((item) => {
+                const isCover = coverMeta?.coverId === item.id
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={`organize-pick${isCover ? ' is-cover' : ''}`}
+                      aria-pressed={isCover}
+                      aria-label={isCover ? 'ปกปัจจุบัน' : 'ตั้งเป็นปกอัลบั้ม'}
+                      disabled={busy}
+                      onClick={() => void pickCover(item.id)}
+                    >
+                      <img src={item.thumbUrl} alt="" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : null}
+          {coverHasMore ? (
+            <button
+              type="button"
+              className="action album-load-more"
+              disabled={coverLoading}
+              onClick={() => void loadCoverPhotos(coverSection, coverPage + 1, true)}
+            >
+              {coverLoading ? 'กำลังโหลด…' : 'โหลดรูปเพิ่ม'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <label className="field-label" htmlFor="move-target">
         ย้ายรูปที่เลือกไปที่
