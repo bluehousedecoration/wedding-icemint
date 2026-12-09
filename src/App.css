@@ -796,9 +796,9 @@ a.site-map-btn:active {
 .bottom-nav-inner {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.15rem;
-  max-width: 28rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.08rem;
+  max-width: 32rem;
   margin: 0 auto;
   padding: 0.45rem 0.35rem;
   border-radius: 1.15rem;

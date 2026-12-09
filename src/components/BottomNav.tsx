@@ -48,6 +48,24 @@ function IconPhotos() {
   )
 }
 
+function IconCalendar() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect
+        x="4"
+        y="5"
+        width="16"
+        height="16"
+        rx="2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path d="M4 10h16M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function IconSeat() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -126,6 +144,7 @@ const items: NavItem[] = [
   { to: '/seat', label: 'โต๊ะของฉัน', icon: <IconSeat /> },
   { to: '/pre-wedding', label: 'Pre Wedding', icon: <IconPreWedding /> },
   { to: '/our-story', label: 'Our story', icon: <IconOurStory /> },
+  { to: '/schedule', label: 'กำหนดการ', icon: <IconCalendar /> },
   { to: '/wedding-day-photos', label: 'ภาพวันงาน', icon: <IconPhotos /> },
   { to: '/invitation', label: 'การ์ดเชิญ', icon: <IconInvitation /> },
 ]
