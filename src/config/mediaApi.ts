@@ -1,6 +1,7 @@
 import { getGuestDeviceKey } from '../lib/guestDevice'
 import {
   getCachedMediaList,
+  invalidateMediaListCache,
   mediaListCacheKey,
   setCachedMediaList,
 } from '../lib/mediaListCache'
@@ -143,6 +144,17 @@ export async function moveMediaFiles(sectionId: string, fileIds: string[]): Prom
   }
   const data = (await res.json()) as { moved?: number }
   return data.moved ?? 0
+}
+
+export async function deleteMediaFiles(fileIds: string[]): Promise<number> {
+  const res = await postMediaJson('/media/delete', teamBody({ fileIds }))
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(err.error ?? 'delete_failed')
+  }
+  invalidateMediaListCache('prewedding')
+  const data = (await res.json()) as { deleted?: number }
+  return data.deleted ?? 0
 }
 
 export async function setMediaSectionCover(

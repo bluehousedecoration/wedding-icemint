@@ -183,6 +183,33 @@ export async function setStoredAlbumCover(
   throw new Error('album_conflict')
 }
 
+/** ลบการตั้งปกเมื่อรูปปกถูกลบ */
+export async function clearCoversForDeleted(
+  bucket: Bucket,
+  objectNames: string[],
+): Promise<void> {
+  const removed = new Set(objectNames)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { albums, generation } = await readAlbumIndex(bucket)
+    let changed = false
+    const next = albums.map((album) => {
+      if (!album.coverObjectName || !removed.has(album.coverObjectName)) return album
+      changed = true
+      const { coverObjectName: _drop, ...rest } = album
+      return rest
+    })
+    if (!changed) return
+    try {
+      await writeAlbumIndex(bucket, next, generation)
+      return
+    } catch (err) {
+      const code = (err as { code?: number }).code
+      if (code === 412 && attempt < 2) continue
+      throw err
+    }
+  }
+}
+
 /** อัปเดต path ปกเมื่อย้ายไฟล์ในถัง */
 export async function remapCoverOnMove(
   bucket: Bucket,

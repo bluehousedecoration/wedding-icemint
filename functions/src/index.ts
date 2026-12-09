@@ -4,6 +4,7 @@ import { getAllowedOrigins } from './config'
 import { handleFile } from './handlers/file'
 import { handleGuestLibrary, handleMine } from './handlers/guestLibrary'
 import { handleList } from './handlers/list'
+import { handleDelete } from './handlers/delete'
 import { handleMove } from './handlers/move'
 import {
   handleCreateSection,
@@ -125,6 +126,15 @@ function createApp(): express.Express {
       await handleMove(req, res)
     } catch {
       if (!res.headersSent) res.status(500).json({ error: 'move_failed' })
+    }
+  })
+
+  app.post('/media/delete', async (req, res) => {
+    if (!rateLimitUpload(req, res, 60)) return
+    try {
+      await handleDelete(req, res)
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'delete_failed' })
     }
   })
 

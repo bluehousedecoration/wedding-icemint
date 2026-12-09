@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   createMediaSection,
+  deleteMediaFiles,
   fetchMediaList,
   fetchMediaSections,
   isMediaApiConfigured,
@@ -15,6 +16,7 @@ function statusText(code: string): string {
   if (code === 'invalid_title') return 'ตั้งชื่ออัลบั้ม 1–40 ตัวอักษร'
   if (code === 'invalid_section') return 'เลือกอัลบั้มที่จะย้ายเข้า'
   if (code === 'invalid_cover') return 'เลือกรูปในอัลบั้มนี้เท่านั้น'
+  if (code === 'invalid_files') return 'เลือกรูปไม่เกิน 40 รูปต่อครั้ง'
   return 'ทำไม่สำเร็จ — ลองอีกครั้ง'
 }
 
@@ -35,6 +37,13 @@ export function PreweddingOrganizer() {
   const [coverPage, setCoverPage] = useState(1)
   const [coverHasMore, setCoverHasMore] = useState(false)
   const [coverLoading, setCoverLoading] = useState(false)
+
+  const [deleteSection, setDeleteSection] = useState('unsorted')
+  const [deleteItems, setDeleteItems] = useState<MediaListItem[]>([])
+  const [deletePage, setDeletePage] = useState(1)
+  const [deleteHasMore, setDeleteHasMore] = useState(false)
+  const [deleteSelected, setDeleteSelected] = useState<string[]>([])
+  const [deleteLoading, setDeleteLoading] = useState(false)
 
   const load = useCallback(async (nextPage: number, append: boolean) => {
     setLoading(true)
@@ -79,6 +88,26 @@ export function PreweddingOrganizer() {
     }
   }, [])
 
+  const loadDeletePhotos = useCallback(async (sectionId: string, nextPage: number, append: boolean) => {
+    setDeleteLoading(true)
+    try {
+      const list = await fetchMediaList('prewedding', nextPage, 24, sectionId)
+      setDeleteItems((prev) => (append ? [...prev, ...list.items] : list.items))
+      setDeleteHasMore(list.hasMore)
+      setDeletePage(nextPage)
+    } catch (err) {
+      setMessage(statusText(err instanceof Error ? err.message : ''))
+    } finally {
+      setDeleteLoading(false)
+    }
+  }, [])
+
+  const refreshAll = useCallback(async () => {
+    await load(1, false)
+    if (coverSection) await loadCoverPhotos(coverSection, 1, false)
+    await loadDeletePhotos(deleteSection, 1, false)
+  }, [load, loadCoverPhotos, coverSection, loadDeletePhotos, deleteSection])
+
   useEffect(() => {
     void load(1, false)
   }, [load])
@@ -91,7 +120,22 @@ export function PreweddingOrganizer() {
     void loadCoverPhotos(coverSection, 1, false)
   }, [coverSection, loadCoverPhotos])
 
+  useEffect(() => {
+    setDeleteSelected([])
+    void loadDeletePhotos(deleteSection, 1, false)
+  }, [deleteSection, loadDeletePhotos])
+
   const named = sections.filter((item) => item.id !== 'unsorted')
+  const deleteOptions = sections.some((item) => item.id === 'unsorted')
+    ? sections
+    : [{ id: 'unsorted', title: 'ยังไม่จัด', count: 0, coverUrl: null }, ...sections]
+  const deleteSectionMeta =
+    sections.find((item) => item.id === deleteSection) ?? {
+      id: deleteSection,
+      title: deleteSection === 'unsorted' ? 'ยังไม่จัด' : deleteSection,
+      count: 0,
+      coverUrl: null,
+    }
   const coverMeta = named.find((item) => item.id === coverSection) ?? null
 
   if (!isMediaApiConfigured()) {
@@ -168,6 +212,41 @@ export function PreweddingOrganizer() {
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     )
+  }
+
+  function toggleDelete(id: string) {
+    setDeleteSelected((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    )
+  }
+
+  async function deleteChosen(fileIds: string[], label: string) {
+    if (!fileIds.length || busy) return
+    if (
+      !window.confirm(
+        `ลบรูปที่เลือก ${fileIds.length.toLocaleString('th-TH')} รูปจาก “${label}” ถาวร — กู้คืนไม่ได้`,
+      )
+    ) {
+      return
+    }
+    setBusy(true)
+    setMessage('')
+    const toDelete = [...fileIds]
+    try {
+      let deleted = 0
+      const ids = [...toDelete]
+      while (ids.length) {
+        deleted += await deleteMediaFiles(ids.splice(0, 40))
+      }
+      setSelected((current) => current.filter((id) => !toDelete.includes(id)))
+      setDeleteSelected([])
+      setMessage(`ลบแล้ว ${deleted.toLocaleString('th-TH')} รูป`)
+      await refreshAll()
+    } catch (err) {
+      setMessage(statusText(err instanceof Error ? err.message : ''))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -338,14 +417,109 @@ export function PreweddingOrganizer() {
         </button>
       ) : null}
 
-      <button
-        type="button"
-        className="action primary"
-        disabled={busy || selected.length === 0 || !target}
-        onClick={() => void moveSelected()}
-      >
-        ย้าย {selected.length.toLocaleString('th-TH')} รูปที่เลือก
-      </button>
+      <div className="organizer-toolbar organizer-toolbar--triple">
+        <button
+          type="button"
+          className="action primary"
+          disabled={busy || selected.length === 0 || !target}
+          onClick={() => void moveSelected()}
+        >
+          ย้าย {selected.length.toLocaleString('th-TH')} รูป
+        </button>
+        <button
+          type="button"
+          className="action action--danger"
+          disabled={busy || selected.length === 0}
+          onClick={() => void deleteChosen(selected, 'ยังไม่จัด')}
+        >
+          ลบที่เลือก
+        </button>
+      </div>
+
+      <div className="organizer-cover-block organizer-delete-block">
+        <h3 className="organizer-subheading">ลบรูปในอัลบั้ม</h3>
+        <p className="gallery-caption">เลือกอัลบั้ม แล้วเลือกรูปที่ต้องการลบถาวรจากเว็บ (รวมถังเก็บ)</p>
+        <label className="field-label" htmlFor="delete-section">
+          อัลบั้ม
+        </label>
+        <select
+          id="delete-section"
+          className="field-input"
+          value={deleteSection}
+          onChange={(event) => setDeleteSection(event.target.value)}
+        >
+          {deleteOptions
+            .filter((item) => item.count > 0 || item.id === 'unsorted')
+            .map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.id === 'unsorted' ? 'ยังไม่จัด' : item.title}
+                {item.count > 0 ? ` (${item.count.toLocaleString('th-TH')})` : ''}
+              </option>
+            ))}
+        </select>
+        <div className="organizer-toolbar">
+          <button
+            type="button"
+            className="action"
+            disabled={deleteItems.length === 0}
+            onClick={() => setDeleteSelected(deleteItems.map((item) => item.id))}
+          >
+            เลือกหน้านี้
+          </button>
+          <button
+            type="button"
+            className="action"
+            disabled={deleteSelected.length === 0}
+            onClick={() => setDeleteSelected([])}
+          >
+            ยกเลิกที่เลือก
+          </button>
+        </div>
+        {deleteLoading && deleteItems.length === 0 ? (
+          <p className="status">กำลังโหลดรูป…</p>
+        ) : null}
+        {!deleteLoading && deleteItems.length === 0 ? (
+          <p className="coming-soon">ไม่มีรูปในอัลบั้มนี้</p>
+        ) : null}
+        {deleteItems.length > 0 ? (
+          <ul className="organize-grid">
+            {deleteItems.map((item) => {
+              const on = deleteSelected.includes(item.id)
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`organize-pick${on ? ' is-delete-on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => toggleDelete(item.id)}
+                  >
+                    <img src={item.thumbUrl} alt="" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+        {deleteHasMore ? (
+          <button
+            type="button"
+            className="action album-load-more"
+            disabled={deleteLoading}
+            onClick={() => void loadDeletePhotos(deleteSection, deletePage + 1, true)}
+          >
+            {deleteLoading ? 'กำลังโหลด…' : 'โหลดรูปเพิ่ม'}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="action action--danger"
+          disabled={busy || deleteSelected.length === 0}
+          onClick={() => void deleteChosen(deleteSelected, deleteSectionMeta.title)}
+        >
+          ลบ {deleteSelected.length.toLocaleString('th-TH')} รูปที่เลือก
+        </button>
+      </div>
+
       {message ? <p className="gallery-caption">{message}</p> : null}
     </section>
   )

@@ -19,6 +19,14 @@ export function setCachedMediaList(key: string, data: MediaListResponse): void {
   store.set(key, { data, expires: Date.now() + CACHE_MS })
 }
 
+export function invalidateMediaListCache(albumPrefix?: string): void {
+  for (const key of store.keys()) {
+    if (!albumPrefix || key.startsWith(`${albumPrefix}|`)) {
+      store.delete(key)
+    }
+  }
+}
+
 export function mediaListCacheKey(
   album: string,
   page: number,
