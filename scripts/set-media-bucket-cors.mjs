@@ -27,14 +27,24 @@ function loadCreds() {
   throw new Error('ใส่ GOOGLE_SERVICE_ACCOUNT_JSON_FILE ใน functions/.env')
 }
 
-const origins =
-  env.ALLOWED_ORIGINS?.split(',').map((s) => s.trim()).filter(Boolean) ?? [
-    'https://icemintwedding20dec26.com',
-    'https://www.icemintwedding20dec26.com',
-    'https://bluehousedecoration.github.io',
-    'http://127.0.0.1:5173',
-    'http://localhost:5173',
-  ]
+const projectId =
+  env.VITE_FIREBASE_PROJECT_ID?.trim() ||
+  env.GCP_PROJECT_ID?.trim() ||
+  env.FIREBASE_PROJECT_ID?.trim() ||
+  'ice-mint-wedding'
+
+const defaultOrigins = [
+  'https://icemintwedding20dec26.com',
+  'https://www.icemintwedding20dec26.com',
+  'https://bluehousedecoration.github.io',
+  `https://asia-southeast1-${projectId}.cloudfunctions.net`,
+  'http://127.0.0.1:5173',
+  'http://localhost:5173',
+]
+
+const origins = env.ALLOWED_ORIGINS?.split(',').map((s) => s.trim()).filter(Boolean).length
+  ? [...new Set([...env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean), ...defaultOrigins])]
+  : defaultOrigins
 
 const cors = [
   {

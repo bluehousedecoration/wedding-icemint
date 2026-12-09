@@ -123,7 +123,7 @@ export function handleTeamPage(req: Request, res: Response): void {
       return 'ส่งไม่สำเร็จ (' + code + ')'
     }
     function usesDirectUpload(file) {
-      return isVideoUpload || file.size > directThreshold
+      return !isVideoUpload && file.size > directThreshold
     }
     input.addEventListener('change', () => {
       const files = Array.from(input.files || [])
@@ -232,23 +232,54 @@ export function handleTeamPage(req: Request, res: Response): void {
           throw new Error(uploadError(code, file.size))
         }
         const prep = await prepRes.json()
-        await new Promise((resolve, reject) => {
-          const xhr = new XMLHttpRequest()
-          xhr.open('PUT', prep.uploadUrl)
-          xhr.setRequestHeader('Content-Type', prep.contentType)
-          xhr.upload.onprogress = (ev) => {
-            if (ev.lengthComputable) {
-              status.textContent =
-                'กำลังส่ง… ' + Math.round((ev.loaded / ev.total) * 100) + '%'
+        if (prep.uploadMode === 'chunked') {
+          const chunkSize = prep.chunkBytes || (20 * 1024 * 1024)
+          const totalChunks = Math.ceil(file.size / chunkSize)
+          for (let i = 0; i < totalChunks; i++) {
+            const start = i * chunkSize
+            const blob = file.slice(start, Math.min(start + chunkSize, file.size))
+            const body = new FormData()
+            body.append('album', album)
+            body.append('token', token)
+            body.append('fileId', prep.fileId)
+            body.append('chunkIndex', String(i))
+            body.append('totalChunks', String(totalChunks))
+            body.append('chunk', blob, 'chunk.bin')
+            status.textContent =
+              'กำลังส่ง… ' + Math.round(((i + blob.size / (file.size || 1)) / totalChunks) * 100) + '%'
+            const chunkRes = await fetch('../media/team/chunk', { method: 'POST', body })
+            if (!chunkRes.ok) {
+              let code = String(chunkRes.status)
+              try { code = (await chunkRes.json()).error || code } catch (e) {}
+              throw new Error(uploadError(code, file.size))
             }
+            status.textContent =
+              'กำลังส่ง… ' + Math.round(((i + 1) / totalChunks) * 100) + '%'
           }
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) resolve()
-            else reject(new Error('อัปโหลดไม่สำเร็จ (' + xhr.status + ')'))
-          }
-          xhr.onerror = () => reject(new Error('เน็ตขัดข้อง — ลอง Wi-Fi อื่น'))
-          xhr.send(file)
-        })
+        } else {
+          await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest()
+            xhr.open('PUT', prep.uploadUrl)
+            xhr.setRequestHeader('Content-Type', prep.contentType)
+            xhr.upload.onprogress = (ev) => {
+              if (ev.lengthComputable) {
+                status.textContent =
+                  'กำลังส่ง… ' + Math.round((ev.loaded / ev.total) * 100) + '%'
+              }
+            }
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve()
+              else reject(new Error('อัปโหลดไม่สำเร็จ (' + xhr.status + ')'))
+            }
+            xhr.onerror = () =>
+              reject(
+                new Error(
+                  'อัปโหลดตรงไม่สำเร็จ (มักเพราะ CORS ถังยังไม่ตั้ง) — วิดีโอใช้โหมดแบ่งชิ้นแล้ว ถ้ายังเห็นข้อความนี้แจ้งเจ้าภาพ',
+                ),
+              )
+            xhr.send(file)
+          })
+        }
         if (isVideoUpload) {
           status.textContent = 'กำลังบีบอัดวิดีโอสำหรับมือถือ… (อาจใช้เวลาสักครู่)'
         }
@@ -283,7 +314,7 @@ export function handleTeamPage(req: Request, res: Response): void {
       for (const file of files) {
         status.textContent = 'กำลังส่ง ' + (done + 1) + '/' + files.length + ' …'
         try {
-          if (usesDirectUpload(file)) await sendDirect(file, sectionId)
+          if (isVideoUpload || usesDirectUpload(file)) await sendDirect(file, sectionId)
           else await sendMultipart(file, sectionId)
         } catch (err) {
           status.textContent = (err && err.message) || 'ส่งไม่สำเร็จ'

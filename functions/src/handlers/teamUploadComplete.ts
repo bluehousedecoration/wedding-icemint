@@ -3,6 +3,7 @@ import { invalidateAlbumListCache } from '../albumListCache'
 import { albumPrefix, getMediaBucket, mimeOf, objectNameFromId } from '../gcsMedia'
 import { buildPhotoThumb } from '../imageThumb'
 import { thumbObjectName } from '../mediaUrls'
+import { assembleChunks } from '../teamChunkStorage'
 import { isTeamAlbum, teamTokenMatches } from '../teamAccess'
 import { compressTeamVideoInBucket, isTeamVideoAlbum } from '../videoTranscode'
 
@@ -50,10 +51,11 @@ export async function handleTeamUploadComplete(req: Request, res: Response): Pro
     return
   }
 
+  const assembled = await assembleChunks(bucket, objectName)
   const file = bucket.file(objectName)
   const [exists] = await file.exists()
   if (!exists) {
-    res.status(400).json({ error: 'missing_file' })
+    res.status(400).json({ error: assembled ? 'assemble_failed' : 'missing_file' })
     return
   }
 

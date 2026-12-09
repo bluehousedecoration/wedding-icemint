@@ -15,6 +15,7 @@ import { handleShare } from './handlers/share'
 import { handleTeamPage } from './handlers/teamPage'
 import { handleTeamUpload } from './handlers/teamUpload'
 import { handleTeamUploadComplete } from './handlers/teamUploadComplete'
+import { handleTeamUploadChunk } from './handlers/teamUploadChunk'
 import { handleTeamUploadPrepare } from './handlers/teamUploadPrepare'
 import { isMediaBucketConfigured, MEDIA_BUCKET } from './gcsMedia'
 
@@ -186,6 +187,15 @@ function createApp(): express.Express {
     if (!rateLimitUpload(req, res, 120)) return
     try {
       await handleTeamUploadPrepare(req, res)
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'upload_failed' })
+    }
+  })
+
+  app.post('/media/team/chunk', async (req, res) => {
+    if (!rateLimitUpload(req, res, TEAM_UPLOAD_LIMIT)) return
+    try {
+      await handleTeamUploadChunk(req, res)
     } catch {
       if (!res.headersSent) res.status(500).json({ error: 'upload_failed' })
     }

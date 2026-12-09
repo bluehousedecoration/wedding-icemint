@@ -67,6 +67,17 @@ export async function handleTeamUploadPrepare(req: Request, res: Response): Prom
     return
   }
 
+  if (albumMeta.kind === 'video') {
+    res.json({
+      uploadMode: 'chunked',
+      fileId: resolved.objectName,
+      contentType: fileMime,
+      maxBytes,
+      chunkBytes: 20 * 1024 * 1024,
+    })
+    return
+  }
+
   const file = bucket.file(resolved.objectName)
   const [uploadUrl] = await file.getSignedUrl({
     version: 'v4',
@@ -79,6 +90,7 @@ export async function handleTeamUploadPrepare(req: Request, res: Response): Prom
   })
 
   res.json({
+    uploadMode: 'direct',
     uploadUrl,
     fileId: resolved.objectName,
     contentType: fileMime,
