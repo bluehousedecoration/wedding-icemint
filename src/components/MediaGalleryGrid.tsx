@@ -56,7 +56,7 @@ export function MediaGalleryGrid({
         <p className="visually-hidden">กำลังโหลดรูป…</p>
         <ul className="album-preview-grid" aria-hidden="true">
           <li className="album-preview-thumb album-preview-skeleton gallery-lead" />
-          {Array.from({ length: 4 }, (_, index) => (
+          {Array.from({ length: 6 }, (_, index) => (
             <li key={index} className="album-preview-thumb album-preview-skeleton" />
           ))}
         </ul>
@@ -98,7 +98,7 @@ export function MediaGalleryGrid({
                 loading={index < 4 ? 'eager' : 'lazy'}
                 decoding="async"
                 fetchPriority={index === 0 ? 'high' : index < 4 ? 'auto' : 'low'}
-                sizes="(max-width: 480px) 50vw, 240px"
+                sizes="(max-width: 480px) 33vw, 180px"
               />
             </button>
           </li>

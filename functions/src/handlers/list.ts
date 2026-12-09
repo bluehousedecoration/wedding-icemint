@@ -42,6 +42,7 @@ function filterRows(
 export async function handleList(req: Request, res: Response, publicBase: string): Promise<void> {
   const album = String(req.query.album ?? '')
   const section = String(req.query.section ?? '').trim()
+  const pinCover = String(req.query.pinCover ?? '').trim()
   const pageSize = Math.min(40, Math.max(1, Number(req.query.pageSize) || 10))
   const page = Math.max(1, Number(req.query.page) || 1)
 
@@ -77,11 +78,27 @@ export async function handleList(req: Request, res: Response, publicBase: string
   const wantedSection = sectionAware && section ? section : ''
   const matched = filterRows(rows, videoMode, wantedSection)
 
-  matched.sort((a, b) => {
-    const ta = Date.parse(a.updated) || 0
-    const tb = Date.parse(b.updated) || 0
-    return tb - ta
-  })
+  if (videoMode) {
+    matched.sort((a, b) => {
+      const ta = Date.parse(a.updated) || 0
+      const tb = Date.parse(b.updated) || 0
+      return tb - ta
+    })
+  } else {
+    matched.sort((a, b) => {
+      const na = a.name.split('/').pop() || a.name
+      const nb = b.name.split('/').pop() || b.name
+      return na.localeCompare(nb, undefined, { numeric: true, sensitivity: 'base' })
+    })
+  }
+
+  if (pinCover) {
+    const pinAt = matched.findIndex((row) => row.name === pinCover)
+    if (pinAt > 0) {
+      const [pinned] = matched.splice(pinAt, 1)
+      matched.unshift(pinned)
+    }
+  }
 
   const start = (page - 1) * pageSize
   const slice = matched.slice(start, start + pageSize)

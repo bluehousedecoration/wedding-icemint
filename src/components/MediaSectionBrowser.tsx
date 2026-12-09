@@ -60,7 +60,12 @@ export function MediaSectionBrowser({
         </button>
         <p className="gallery-kicker">{open.title}</p>
         <p className="gallery-caption">{open.count.toLocaleString('th-TH')} รูป</p>
-        <MediaAlbumSection key={open.id} album={album} section={open.id} />
+        <MediaAlbumSection
+          key={open.id}
+          album={album}
+          section={open.id}
+          pinCover={open.coverId}
+        />
       </div>
     )
   }

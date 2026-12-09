@@ -18,6 +18,7 @@ export function useMediaAlbum(
   albumKey: MediaAlbumKey | undefined,
   pageSize = 10,
   section?: string,
+  pinCover?: string,
 ) {
   const demoMode = useDemoMode()
   const [page, setPage] = useState(1)
@@ -49,7 +50,7 @@ export function useMediaAlbum(
       else setLoading(true)
       setError(null)
       try {
-        const data = await fetchMediaList(albumKey, pageNum, pageSize, section)
+        const data = await fetchMediaList(albumKey, pageNum, pageSize, section, pinCover)
         setItems((prev) => (append ? [...prev, ...data.items] : data.items))
         setHasMore(data.hasMore)
         setPage(pageNum)
@@ -61,7 +62,7 @@ export function useMediaAlbum(
         setLoadingMore(false)
       }
     },
-    [albumKey, pageSize, section, demoMode],
+    [albumKey, pageSize, section, pinCover, demoMode],
   )
 
   useEffect(() => {

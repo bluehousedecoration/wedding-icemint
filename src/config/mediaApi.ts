@@ -72,6 +72,7 @@ export async function fetchMediaList(
   page: number,
   pageSize = 10,
   section?: string,
+  pinCover?: string,
 ): Promise<MediaListResponse> {
   const base = getMediaApiBase()
   if (!base) throw new Error('media_api_not_configured')
@@ -82,8 +83,10 @@ export async function fetchMediaList(
     pageSize: String(pageSize),
   })
   if (section) params.set('section', section)
+  const pin = pinCover?.trim()
+  if (pin) params.set('pinCover', pin)
 
-  const cacheKey = mediaListCacheKey(album, page, pageSize, section)
+  const cacheKey = mediaListCacheKey(album, page, pageSize, section, pin)
   const cached = getCachedMediaList(cacheKey)
   if (cached) return cached
 

@@ -32,6 +32,7 @@ export function mediaListCacheKey(
   page: number,
   pageSize: number,
   section?: string,
+  pinCover?: string,
 ): string {
-  return `${album}|${section ?? ''}|${page}|${pageSize}`
+  return `${album}|${section ?? ''}|${pinCover ?? ''}|${page}|${pageSize}`
 }

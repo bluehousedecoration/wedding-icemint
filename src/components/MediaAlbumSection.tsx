@@ -6,16 +6,19 @@ import { MediaGalleryGrid } from './MediaGalleryGrid'
 type MediaAlbumSectionProps = {
   album: PhotoAlbum
   section?: string
+  /** object name ของภาพปกที่ตั้งไว้ — โชว์รูปแรกใหญ่และไม่ซ้ำในกริด */
+  pinCover?: string | null
 }
 
 function resolveAlbumKey(album: PhotoAlbum): MediaAlbumKey | undefined {
   return album.mediaAlbumKey
 }
 
-export function MediaAlbumSection({ album, section }: MediaAlbumSectionProps) {
+export function MediaAlbumSection({ album, section, pinCover }: MediaAlbumSectionProps) {
   const key = resolveAlbumKey(album)
+  const coverPin = pinCover?.trim() || undefined
   const { items, loading, error, hasMore, loadMore, loadingMore, enabled, demoMode } =
-    useMediaAlbum(key, 18, section)
+    useMediaAlbum(key, 18, section, coverPin)
 
   if (!key) return null
 
