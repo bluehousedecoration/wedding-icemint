@@ -4,6 +4,8 @@ import { BackdropPage } from './pages/BackdropPage'
 import { BlessingPage } from './pages/BlessingPage'
 import { HomePage } from './pages/HomePage'
 import { PhotosPage } from './pages/PhotosPage'
+import { PreWeddingPage } from './pages/PreWeddingPage'
+import { WeddingDayPhotosPage } from './pages/WeddingDayPhotosPage'
 import { SchedulePage } from './pages/SchedulePage'
 import { SeatPage } from './pages/SeatPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -26,6 +28,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={isRootWithGuest ? <QrRedirect /> : <HomePage />} />
+      <Route path="/pre-wedding" element={<PreWeddingPage />} />
+      <Route path="/wedding-day-photos" element={<WeddingDayPhotosPage />} />
       <Route path="/video" element={<VideoPage />} />
       <Route path="/photos" element={<PhotosPage />} />
       <Route path="/backdrop" element={<BackdropPage />} />

@@ -14,7 +14,11 @@ function useDemoMode(): boolean {
   )
 }
 
-export function useMediaAlbum(albumKey: MediaAlbumKey | undefined, pageSize = 10) {
+export function useMediaAlbum(
+  albumKey: MediaAlbumKey | undefined,
+  pageSize = 10,
+  section?: string,
+) {
   const demoMode = useDemoMode()
   const [page, setPage] = useState(1)
   const [items, setItems] = useState<MediaListItem[]>([])
@@ -45,7 +49,7 @@ export function useMediaAlbum(albumKey: MediaAlbumKey | undefined, pageSize = 10
       else setLoading(true)
       setError(null)
       try {
-        const data = await fetchMediaList(albumKey, pageNum, pageSize)
+        const data = await fetchMediaList(albumKey, pageNum, pageSize, section)
         setItems((prev) => (append ? [...prev, ...data.items] : data.items))
         setHasMore(data.hasMore)
         setPage(pageNum)
@@ -57,7 +61,7 @@ export function useMediaAlbum(albumKey: MediaAlbumKey | undefined, pageSize = 10
         setLoadingMore(false)
       }
     },
-    [albumKey, pageSize, demoMode],
+    [albumKey, pageSize, section, demoMode],
   )
 
   useEffect(() => {

@@ -797,6 +797,20 @@ a.site-map-btn:active {
   margin-bottom: 1.1rem;
 }
 
+.prewedding-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.prewedding-block.gallery-sheet {
+  margin-bottom: 1.75rem;
+}
+
+.prewedding-block .gallery-kicker {
+  font-size: 1.35rem;
+}
+
 .section-grid,
 .organizer-albums {
   list-style: none;

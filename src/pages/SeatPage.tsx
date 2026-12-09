@@ -3,6 +3,7 @@ import { GuestInteractiveFloorPlan } from '../components/GuestInteractiveFloorPl
 import { GuestNameSearch } from '../components/GuestNameSearch'
 import { PageLayout } from '../components/PageLayout'
 import { useSeatingSnapshot } from '../hooks/useSeatingSnapshot'
+import { displayGuestLabel } from '../lib/guestSearch'
 import { entryToSelectedGuest } from '../lib/seatingSnapshot'
 import type { SearchIndexEntry, SelectedGuest } from '../types/seating'
 
@@ -18,7 +19,7 @@ function SeatInfoCard({
     <>
       <header className="hero compact">
         <p className="eyebrow">Welcome</p>
-        <h1>{guest.displayName}</h1>
+        <h1>{displayGuestLabel(guest.displayName)}</h1>
       </header>
 
       <dl className="seat-card">

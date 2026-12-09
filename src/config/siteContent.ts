@@ -49,17 +49,11 @@ export const siteContent = {
   /** ปุ่มเมนูหน้าแรก */
   homeMenu: [
     {
-      id: 'video',
-      label: 'VDO Present',
-      detail: 'สามารถดูได้ในวันจริง',
-      to: '/video',
+      id: 'pre-wedding',
+      label: 'Pre Wedding',
+      detail: 'VDO Presentation, Short movie และรูป Pre-Wedding',
+      to: '/pre-wedding',
       primary: true,
-    },
-    {
-      id: 'photos',
-      label: 'รูปภาพ / Pre-Wedding',
-      detail: 'ดูรูปภาพ prewedding ของบ่าวสาว',
-      to: '/photos',
     },
     {
       id: 'backdrop',
@@ -146,17 +140,24 @@ export const siteContent = {
     ],
   },
 
-  /** VDO Present ก่อนงาน */
+  preWeddingPage: {
+    guestSubReady: 'ชม VDO, Short movie และรูป Pre-Wedding — แตะรูปเพื่อดูใหญ่และบันทึกได้',
+    guestSubDemo: 'แสดงตัวอย่างชั่วคราว — ตั้ง Drive ตาม docs/DRIVE-SETUP-TH.md',
+    guestSubPending: 'กำลังเชื่อมวิดีโอและอัลบั้มจากช่างภาพ',
+    photosTitle: 'รูป Pre-Wedding',
+  },
+
+  /** VDO Presentation ก่อนงาน */
   video: {
-    title: 'VDO Present',
+    title: 'VDO Presentation',
     subtitle: 'เรื่องราวของเรา',
     mediaAlbumKey: 'vdo-present',
   } satisfies VideoSection,
 
-  /** ไฮไลต์ / คลิปหลังงาน */
+  /** Short movie ก่อนงาน */
   eventRecap: {
-    title: 'Wedding Day',
-    subtitle: 'วิดีโอและไฮไลต์จากงาน',
+    title: 'Short Movie Presentation',
+    subtitle: 'คลิปสั้นพรีเวดดิ้ง',
     mediaAlbumKey: 'vdo-wedding-day',
   } satisfies VideoSection,
 
@@ -167,13 +168,15 @@ export const siteContent = {
       description: 'ภาพ Pre-Wedding — ดูและบันทึกลงเครื่องได้',
       mediaAlbumKey: 'prewedding',
     },
-    {
-      id: 'wedding-day',
-      title: 'Wedding Day',
-      description: 'ภาพจากช่างภาพในวันงาน — แตะรูปเพื่อดูใหญ่และดาวน์โหลด',
-      mediaAlbumKey: 'wedding-day',
-    },
   ] satisfies PhotoAlbum[],
+
+  weddingDayPhotos: {
+    id: 'wedding-day',
+    title: 'ภาพวันงาน',
+    description: 'ภาพจากช่างภาพในวันงาน — แตะรูปเพื่อดูใหญ่และบันทึกได้',
+    sectionKicker: 'เลือกหมวด',
+    sectionHint: 'ภาพคู่บ่าวสาว และบรรยากาศภายในงาน',
+  },
 
   /** ภาพ Backdrop ทางเข้า — เมนูแยกจากหน้ารูปภาพ */
   backdropAlbum: {
@@ -192,13 +195,13 @@ export const siteContent = {
       {
         id: 'prewedding',
         title: 'Pre-Wedding',
-        detail: 'ขึ้นที่หน้าภาพ แท็บ Pre-Wedding',
+        detail: 'ขึ้นที่หน้า Pre Wedding — ตั้งชื่ออัลบั้มได้',
         kind: 'photo',
       },
       {
         id: 'wedding-day',
         title: 'ภาพวันงาน',
-        detail: 'ขึ้นที่หน้าภาพ แท็บ Wedding Day',
+        detail: 'ขึ้นที่เมนูภาพวันงาน — เลือกหมวดคู่บ่าวสาวหรือบรรยากาศ',
         kind: 'photo',
       },
       {
@@ -209,14 +212,14 @@ export const siteContent = {
       },
       {
         id: 'vdo-present',
-        title: 'VDO Present',
-        detail: 'ขึ้นที่หน้าวิดีโอ หัวข้อ VDO Present',
+        title: 'VDO Presentation',
+        detail: 'ขึ้นที่หน้า Pre Wedding หัวข้อ VDO Presentation',
         kind: 'video',
       },
       {
         id: 'vdo-wedding-day',
-        title: 'วิดีโอวันงาน',
-        detail: 'ขึ้นที่หน้าวิดีโอ หัวข้อ Wedding Day',
+        title: 'Short Movie Presentation',
+        detail: 'ขึ้นที่หน้า Pre Wedding หัวข้อ Short Movie Presentation',
         kind: 'video',
       },
     ],

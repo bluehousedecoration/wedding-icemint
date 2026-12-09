@@ -30,7 +30,7 @@ function legacyToSnapshot(db: GuestDatabase): PublicSeatingSnapshot {
   }))
 
   const searchIndex: SearchIndexEntry[] = db.guests.map((g) => ({
-    displayName: g.label.replace(/^คุณ\s*/i, '').trim() || g.label,
+    displayName: g.label.trim() || g.label,
     tableNo: g.table,
     seatNo: null,
     tableName: g.tableName ?? null,
@@ -44,7 +44,7 @@ function legacyToSnapshot(db: GuestDatabase): PublicSeatingSnapshot {
     .map((g) => ({
       tableNo: g.table,
       seatNo: 1,
-      displayName: g.label.replace(/^คุณ\s*/i, '').trim() || g.label,
+      displayName: g.label.trim() || g.label,
       guestSource: null,
       tableName: g.tableName ?? null,
       category: null,

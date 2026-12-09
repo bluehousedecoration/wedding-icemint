@@ -22,15 +22,6 @@ function IconHome() {
   )
 }
 
-function IconPlay() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M10 8.5v7l6-3.5-6-3.5Z" fill="currentColor" />
-    </svg>
-  )
-}
-
 function IconPhotos() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -141,10 +132,26 @@ function IconShare() {
   )
 }
 
+function IconPreWedding() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10 8.5v7l6-3.5-6-3.5Z" fill="currentColor" />
+      <path
+        d="M6 17h12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 const items: NavItem[] = [
   { to: '/', label: 'หน้าแรก', end: true, icon: <IconHome /> },
-  { to: '/video', label: 'VDO', icon: <IconPlay /> },
-  { to: '/photos', label: 'รูปภาพ', icon: <IconPhotos /> },
+  { to: '/pre-wedding', label: 'Pre Wedding', icon: <IconPreWedding /> },
+  { to: '/wedding-day-photos', label: 'ภาพวันงาน', icon: <IconPhotos /> },
   { to: '/backdrop', label: 'ทางเข้า', icon: <IconEntrance /> },
   { to: '/schedule', label: 'กำหนดการ', icon: <IconCalendar /> },
   { to: '/seat', label: 'โต๊ะ', icon: <IconSeat /> },

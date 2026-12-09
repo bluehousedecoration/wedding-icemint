@@ -1,4 +1,5 @@
 import { CHAIRS_PER_TABLE, chairOffsetPercent } from '../config/weddingFloorLayout'
+import { displayGuestLabel } from '../lib/guestSearch'
 import type { PublicTablePosition, SeatAssignment } from '../types/seating'
 
 function formatSeatLabel(tableNo: number, seatNo: number) {
@@ -52,10 +53,10 @@ export function GuestTableDetailView({
                   left: `calc(50% + ${off.x}%)`,
                   top: `calc(50% + ${off.y}%)`,
                 }}
-                title={slot?.displayName ?? `ที่นั่ง ${seatNo}`}
+                title={slot ? displayGuestLabel(slot.displayName) : `ที่นั่ง ${seatNo}`}
               >
                 <span className="guest-table-chair-label">
-                  {slot ? slot.displayName.slice(0, 8) : seatNo}
+                  {slot ? displayGuestLabel(slot.displayName).slice(0, 8) : seatNo}
                 </span>
               </div>
             )
@@ -75,7 +76,7 @@ export function GuestTableDetailView({
                 <span className="guest-table-seat-name">
                   {slot ? (
                     <>
-                      {slot.displayName}
+                      {displayGuestLabel(slot.displayName)}
                       {slot.guestSource ? (
                         <small>ที่มา: {slot.guestSource}</small>
                       ) : null}

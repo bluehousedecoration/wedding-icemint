@@ -1,6 +1,14 @@
 import type { Request, Response } from 'express'
 import { LIST_ALBUM_KEYS } from '../config'
 import { albumPrefix, getMediaBucket, mimeOf, signedReadUrl } from '../gcsMedia'
+import {
+  isSectionId,
+  isWeddingDaySectionId,
+  objectInSection,
+  PREWEDDING,
+  UNSORTED_ID,
+  WEDDING_DAY,
+} from '../preweddingAlbums'
 
 const IMAGE_PREFIX = 'image/'
 const VIDEO_PREFIX = 'video/'
@@ -15,11 +23,20 @@ function wantsVideo(album: string): boolean {
 
 export async function handleList(req: Request, res: Response, _publicBase: string): Promise<void> {
   const album = String(req.query.album ?? '')
-  const pageSize = Math.min(20, Math.max(1, Number(req.query.pageSize) || 10))
+  const section = String(req.query.section ?? '').trim()
+  const pageSize = Math.min(40, Math.max(1, Number(req.query.pageSize) || 10))
   const page = Math.max(1, Number(req.query.page) || 1)
 
   if (!isListAlbum(album)) {
     res.status(400).json({ error: 'invalid_album' })
+    return
+  }
+  if (album === PREWEDDING && section && section !== UNSORTED_ID && !isSectionId(section)) {
+    res.status(400).json({ error: 'invalid_section' })
+    return
+  }
+  if (album === WEDDING_DAY && section && !isWeddingDaySectionId(section)) {
+    res.status(400).json({ error: 'invalid_section' })
     return
   }
 
@@ -31,8 +48,11 @@ export async function handleList(req: Request, res: Response, _publicBase: strin
 
   const videoMode = wantsVideo(album)
   const [files] = await bucket.getFiles({ prefix: albumPrefix(album) })
+  const sectionAware = album === PREWEDDING || album === WEDDING_DAY
+  const wantedSection = sectionAware && section ? section : ''
   const matched = files.filter((file) => {
     if (!file.name || file.name.endsWith('/')) return false
+    if (wantedSection && !objectInSection(file.name, wantedSection)) return false
     const mime = mimeOf(file)
     if (videoMode) return mime.startsWith(VIDEO_PREFIX)
     return mime.startsWith(IMAGE_PREFIX)

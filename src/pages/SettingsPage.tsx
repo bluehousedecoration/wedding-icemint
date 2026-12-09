@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GuestLibrary } from '../components/GuestLibrary'
+import { PreweddingOrganizer } from '../components/PreweddingOrganizer'
 import { PageLayout } from '../components/PageLayout'
 import { StaffGate } from '../components/StaffGate'
 import { getMediaApiBase } from '../config/mediaApi'
@@ -114,6 +115,7 @@ function SettingsBody() {
               อัปโหลดรูป
             </h2>
             <AlbumCards albums={photos} mode="upload" copied={copied} onCopy={copyLink} />
+            <PreweddingOrganizer />
           </section>
           <section className="schedule-block" aria-labelledby="settings-video-heading">
             <h2 id="settings-video-heading" className="section-heading">

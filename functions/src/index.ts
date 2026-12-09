@@ -4,6 +4,8 @@ import { getAllowedOrigins } from './config'
 import { handleFile } from './handlers/file'
 import { handleGuestLibrary, handleMine } from './handlers/guestLibrary'
 import { handleList } from './handlers/list'
+import { handleMove } from './handlers/move'
+import { handleCreateSection, handleListSections } from './handlers/sections'
 import { handleShare } from './handlers/share'
 import { handleTeamPage } from './handlers/teamPage'
 import { handleTeamUpload } from './handlers/teamUpload'
@@ -77,6 +79,32 @@ function createApp(): express.Express {
       await handleList(req, res, publicBaseFromReq(req))
     } catch {
       res.status(500).json({ error: 'list_failed' })
+    }
+  })
+
+  app.get('/media/sections', async (req, res) => {
+    try {
+      await handleListSections(req, res)
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'list_failed' })
+    }
+  })
+
+  app.post('/media/sections', async (req, res) => {
+    if (!rateLimitUpload(req, res, 60)) return
+    try {
+      await handleCreateSection(req, res)
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'create_failed' })
+    }
+  })
+
+  app.post('/media/move', async (req, res) => {
+    if (!rateLimitUpload(req, res, 60)) return
+    try {
+      await handleMove(req, res)
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'move_failed' })
     }
   })
 

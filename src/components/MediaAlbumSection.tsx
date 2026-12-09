@@ -5,16 +5,17 @@ import { MediaGalleryGrid } from './MediaGalleryGrid'
 
 type MediaAlbumSectionProps = {
   album: PhotoAlbum
+  section?: string
 }
 
 function resolveAlbumKey(album: PhotoAlbum): MediaAlbumKey | undefined {
   return album.mediaAlbumKey
 }
 
-export function MediaAlbumSection({ album }: MediaAlbumSectionProps) {
+export function MediaAlbumSection({ album, section }: MediaAlbumSectionProps) {
   const key = resolveAlbumKey(album)
   const { items, loading, error, hasMore, loadMore, loadingMore, enabled, demoMode } =
-    useMediaAlbum(key, 12)
+    useMediaAlbum(key, 12, section)
 
   if (!key) return null
 

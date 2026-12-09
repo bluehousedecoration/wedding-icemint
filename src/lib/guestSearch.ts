@@ -1,14 +1,33 @@
 import type { SearchIndexEntry } from '../types/seating'
 
+function hasKhunPrefix(label: string): boolean {
+  const t = label.trim()
+  if (/^คุณ\s/u.test(t)) return true
+  if (/^คุณ[\u0E00-\u0E7F]/u.test(t) && !/^คุณาลัย/u.test(t)) return true
+  return false
+}
+
+/** แสดงชื่อแขก — ใส่คำว่า「คุณ」ด้านหน้า ถ้ายังไม่มี */
 export function displayGuestLabel(label: string): string {
-  return label.replace(/^คุณ\s*/i, '').trim() || label.trim()
+  const t = label.trim()
+  if (!t) return t
+  if (hasKhunPrefix(t)) return t
+  return `คุณ${t}`
+}
+
+function nameForSearch(label: string): string {
+  return label
+    .trim()
+    .replace(/^คุณ\s*/u, '')
+    .trim()
+    .toLowerCase()
 }
 
 function scoreEntryMatch(entry: SearchIndexEntry, query: string): number {
-  const q = query.trim().toLowerCase()
+  const q = nameForSearch(query)
   if (!q) return 0
 
-  const name = displayGuestLabel(entry.displayName).toLowerCase()
+  const name = nameForSearch(entry.displayName)
   const zone = (entry.zone ?? '').toLowerCase()
   const tableName = (entry.tableName ?? '').toLowerCase()
   const source = (entry.guestSource ?? '').toLowerCase()

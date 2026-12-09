@@ -3,6 +3,13 @@ import type { Request, Response } from 'express'
 import { MAX_VIDEO_BYTES } from '../config'
 import { albumPrefix, getMediaBucket } from '../gcsMedia'
 import {
+  isSectionId,
+  isWeddingDaySectionId,
+  PREWEDDING,
+  readAlbumIndex,
+  WEDDING_DAY,
+} from '../preweddingAlbums'
+import {
   isTeamAlbum,
   MAX_TEAM_PHOTO_BYTES,
   TEAM_ALBUMS,
@@ -45,6 +52,7 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
     })
     let album = ''
     let token = ''
+    let section = ''
     let fileBuffer: Buffer | null = null
     let fileMime = 'application/octet-stream'
     let fileName = 'upload.jpg'
@@ -53,6 +61,7 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
     bb.on('field', (name, val) => {
       if (name === 'album') album = String(val)
       if (name === 'token') token = String(val)
+      if (name === 'section') section = String(val).trim()
     })
 
     bb.on('file', (_name, stream, info) => {
@@ -100,7 +109,28 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
           return
         }
 
-        const objectName = `${albumPrefix(album)}${Date.now()}-${safeFileName(fileName)}`
+        let objectName = `${albumPrefix(album)}${Date.now()}-${safeFileName(fileName)}`
+        if (album === PREWEDDING && section) {
+          if (!isSectionId(section)) {
+            res.status(400).json({ error: 'invalid_section' })
+            resolve()
+            return
+          }
+          const { albums } = await readAlbumIndex(bucket)
+          if (!albums.some((item) => item.id === section)) {
+            res.status(400).json({ error: 'invalid_section' })
+            resolve()
+            return
+          }
+          objectName = `${PREWEDDING}/${section}/${Date.now()}-${safeFileName(fileName)}`
+        } else if (album === WEDDING_DAY) {
+          if (!section || !isWeddingDaySectionId(section)) {
+            res.status(400).json({ error: 'invalid_section' })
+            resolve()
+            return
+          }
+          objectName = `${WEDDING_DAY}/${section}/${Date.now()}-${safeFileName(fileName)}`
+        }
         await bucket.file(objectName).save(fileBuffer, {
           contentType: fileMime,
           resumable: false,

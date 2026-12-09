@@ -53,10 +53,18 @@ export async function fetchMediaHealth(): Promise<MediaHealthResponse> {
   return res.json() as Promise<MediaHealthResponse>
 }
 
+export type MediaSection = {
+  id: string
+  title: string
+  count: number
+  coverUrl: string | null
+}
+
 export async function fetchMediaList(
   album: MediaAlbumKey,
   page: number,
   pageSize = 10,
+  section?: string,
 ): Promise<MediaListResponse> {
   const base = getMediaApiBase()
   if (!base) throw new Error('media_api_not_configured')
@@ -66,6 +74,7 @@ export async function fetchMediaList(
     page: String(page),
     pageSize: String(pageSize),
   })
+  if (section) params.set('section', section)
 
   const res = await fetch(`${base}/media/list?${params}`, { cache: 'no-store' })
   if (!res.ok) {
@@ -73,6 +82,55 @@ export async function fetchMediaList(
     throw new Error(err.error ?? `list_failed_${res.status}`)
   }
   return res.json() as Promise<MediaListResponse>
+}
+
+export type MediaSectionAlbum = Extract<MediaAlbumKey, 'prewedding' | 'wedding-day'>
+
+export async function fetchMediaSections(album: MediaSectionAlbum): Promise<MediaSection[]> {
+  const base = getMediaApiBase()
+  if (!base) throw new Error('media_api_not_configured')
+  const res = await fetch(`${base}/media/sections?album=${encodeURIComponent(album)}`, {
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(err.error ?? `list_failed_${res.status}`)
+  }
+  const data = (await res.json()) as { sections?: MediaSection[] }
+  return data.sections ?? []
+}
+
+async function postMediaJson(path: string, body: unknown): Promise<Response> {
+  const base = getMediaApiBase()
+  if (!base) throw new Error('media_api_not_configured')
+  return fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+function teamBody(extra: Record<string, unknown>): Record<string, unknown> {
+  return { album: 'prewedding', token: siteContent.photographer.teamKey, ...extra }
+}
+
+export async function createMediaSection(title: string): Promise<MediaSection> {
+  const res = await postMediaJson('/media/sections', teamBody({ title }))
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(err.error ?? 'create_failed')
+  }
+  return res.json() as Promise<MediaSection>
+}
+
+export async function moveMediaFiles(sectionId: string, fileIds: string[]): Promise<number> {
+  const res = await postMediaJson('/media/move', teamBody({ section: sectionId, fileIds }))
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(err.error ?? 'move_failed')
+  }
+  const data = (await res.json()) as { moved?: number }
+  return data.moved ?? 0
 }
 
 export async function fetchGuestLibrary(
