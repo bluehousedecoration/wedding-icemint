@@ -4,7 +4,6 @@ export const TEAM_UPLOAD_TOKEN = 'b7e4c1a9f2d84e60'
 export const TEAM_ALBUMS = {
   prewedding: { title: 'Pre-Wedding', kind: 'photo' },
   'wedding-day': { title: 'ภาพวันงาน', kind: 'photo' },
-  'wedding-backdrop': { title: 'ภาพ Backdrop ทางเข้า', kind: 'photo' },
   'vdo-present': { title: 'Behind the Scenes', kind: 'video' },
   'vdo-wedding-day': { title: 'วิดีโอวันงาน', kind: 'video' },
 } as const

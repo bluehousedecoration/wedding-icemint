@@ -11,13 +11,12 @@ import {
   handleListSections,
   handleSetSectionCover,
 } from './handlers/sections'
-import { handleShare } from './handlers/share'
 import { handleTeamPage } from './handlers/teamPage'
 import { handleTeamUpload } from './handlers/teamUpload'
 import { handleTeamUploadComplete } from './handlers/teamUploadComplete'
 import { handleTeamUploadChunk } from './handlers/teamUploadChunk'
 import { handleTeamUploadPrepare } from './handlers/teamUploadPrepare'
-import { isMediaBucketConfigured, MEDIA_BUCKET } from './gcsMedia'
+import { MEDIA_BUCKET } from './gcsMedia'
 
 const uploadCounts = new Map<string, { count: number; reset: number }>()
 const UPLOAD_LIMIT = 30
@@ -166,12 +165,7 @@ function createApp(): express.Express {
   })
 
   app.post('/media/share', async (req, res) => {
-    if (!rateLimitUpload(req, res)) return
-    try {
-      await handleShare(req, res)
-    } catch {
-      if (!res.headersSent) res.status(500).json({ error: 'share_failed' })
-    }
+    res.status(503).json({ error: 'guest_share_disabled' })
   })
 
   app.post('/media/team', async (req, res) => {
@@ -217,7 +211,7 @@ function createApp(): express.Express {
   app.get('/health', (_req, res) => {
     res.json({
       ok: true,
-      shareUploadReady: isMediaBucketConfigured(),
+      shareUploadReady: false,
       bucket: MEDIA_BUCKET,
     })
   })

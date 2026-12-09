@@ -46,7 +46,7 @@ async function main() {
   const bucket = storage.bucket(bucketName)
   const prefixes = prefixArg
     ? [prefixArg]
-    : ['prewedding/', 'wedding-day/', 'wedding-backdrop/', 'guest-photos/']
+    : ['prewedding/', 'wedding-day/', 'guest-photos/']
 
   let done = 0
   let skipped = 0

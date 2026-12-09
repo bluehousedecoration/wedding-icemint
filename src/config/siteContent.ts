@@ -50,22 +50,16 @@ export const siteContent = {
   homeMenu: [
     {
       id: 'pre-wedding',
-      label: 'Pre Wedding',
-      detail: 'VDO Presentation, Short movie และรูป Pre-Wedding',
+      label: 'prewedding',
+      detail: 'Short movie และรูป Pre-Wedding',
       to: '/pre-wedding',
       primary: true,
     },
     {
-      id: 'backdrop',
-      label: 'Backdrop ทางเข้า',
-      detail: 'ภาพบริเวณ Backdrop ทางเข้างาน',
-      to: '/backdrop',
-    },
-    {
-      id: 'seat',
-      label: 'โต๊ะของฉัน',
-      detail: 'สามารถพิมพ์ชื่อของท่านในการ์ดเพื่อหาโต๊ะที่นั่ง',
-      to: '/seat',
+      id: 'vdo-present',
+      label: 'VDO present',
+      detail: 'VDO Presentation — Behind the Scenes',
+      to: '/vdo-present',
     },
     {
       id: 'schedule',
@@ -74,16 +68,16 @@ export const siteContent = {
       to: '/schedule',
     },
     {
-      id: 'share',
-      label: 'แชร์รูปความประทับใจ',
-      detail: 'ส่งรูปจากโทรศัพท์ให้บ่าวสาว',
-      to: '/share',
+      id: 'wedding-day-photos',
+      label: 'ภาพวันงาน',
+      detail: 'ภาพคู่บ่าวสาว (รวม backdrop ทางเข้า) และบรรยากาศภายในงาน',
+      to: '/wedding-day-photos',
     },
     {
-      id: 'blessing',
-      label: 'อวยพรบ่าวสาว',
-      detail: 'อัดคลิปอวยพรส่งถึงบ่าวสาว',
-      to: '/blessing',
+      id: 'seat',
+      label: 'โต๊ะของฉัน',
+      detail: 'สามารถพิมพ์ชื่อของท่านในการ์ดเพื่อหาโต๊ะที่นั่ง',
+      to: '/seat',
     },
     {
       id: 'map',
@@ -141,7 +135,7 @@ export const siteContent = {
   },
 
   preWeddingPage: {
-    guestSubReady: 'ชม VDO, Short movie และรูป Pre-Wedding — แตะรูปเพื่อดูใหญ่และบันทึกได้',
+    guestSubReady: 'ชม Short movie และรูป Pre-Wedding — แตะรูปเพื่อดูใหญ่และบันทึกได้',
     guestSubDemo: 'แสดงตัวอย่างชั่วคราว — ตั้ง Drive ตาม docs/DRIVE-SETUP-TH.md',
     guestSubPending: 'กำลังเชื่อมวิดีโอและอัลบั้มจากช่างภาพ',
     photosTitle: 'รูป Pre-Wedding',
@@ -178,14 +172,6 @@ export const siteContent = {
     sectionHint: 'ภาพคู่บ่าวสาว และบรรยากาศภายในงาน',
   },
 
-  /** ภาพ Backdrop ทางเข้า — เมนูแยกจากหน้ารูปภาพ */
-  backdropAlbum: {
-    id: 'wedding-backdrop',
-    title: 'Backdrop ทางเข้า',
-    description: 'ภาพบริเวณ Backdrop ทางเข้างาน — แตะรูปเพื่อดูใหญ่และบันทึกได้',
-    mediaAlbumKey: 'wedding-backdrop',
-  } satisfies PhotoAlbum,
-
   photographer: {
     pageTitle: 'อัปโหลดรูปและวิดีโอ (ทีมงาน)',
     /** รหัสในลิงก์ทีมงาน — ต้องตรงกับ functions/src/teamAccess.ts */
@@ -201,13 +187,7 @@ export const siteContent = {
       {
         id: 'wedding-day',
         title: 'ภาพวันงาน',
-        detail: 'ขึ้นที่เมนูภาพวันงาน — เลือกหมวดคู่บ่าวสาวหรือบรรยากาศ',
-        kind: 'photo',
-      },
-      {
-        id: 'wedding-backdrop',
-        title: 'ภาพ Backdrop ทางเข้า',
-        detail: 'ขึ้นที่เมนูทางเข้า',
+        detail: 'ขึ้นที่เมนูภาพวันงาน — หมวดภาพคู่บ่าวสาว (รวม backdrop ทางเข้า) หรือบรรยากาศ',
         kind: 'photo',
       },
       {
@@ -276,11 +256,4 @@ export const siteContent = {
     { time: '21:00', title: 'after party' },
   ] satisfies ScheduleItem[],
 
-  /** เฟส 2 — ลิงก์ Google Form / Drive (ว่าง = แสดง “เร็ว ๆ นี้”) */
-  guestShare: {
-    pageTitle: 'แชร์ความประทับใจ',
-    photoFormUrl: '' as string,
-    videoMessageFormUrl: '' as string,
-    instructions: ['อัปโหลดรูปความประทับใจจากงาน'],
-  },
 }

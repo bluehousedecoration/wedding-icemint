@@ -48,27 +48,6 @@ function IconPhotos() {
   )
 }
 
-function IconEntrance() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path
-        d="M6 20V9.5a6 6 0 0 1 12 0V20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M10 20v-5.5a2 2 0 0 1 4 0V20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
 function IconCalendar() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -103,35 +82,6 @@ function IconSeat() {
   )
 }
 
-function IconBlessing() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path
-        d="M12 19s-6.5-4.1-6.5-8.2A3.4 3.4 0 0 1 12 8.2a3.4 3.4 0 0 1 6.5 2.6C18.5 14.9 12 19 12 19Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-function IconShare() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path
-        d="M12 5v10M8 9l4-4 4 4M6 19h12"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 function IconPreWedding() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -148,15 +98,31 @@ function IconPreWedding() {
   )
 }
 
+function IconVdoPresent() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect
+        x="3"
+        y="6"
+        width="18"
+        height="13"
+        rx="2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path d="M10 10.5v5l5-2.5-5-2.5Z" fill="currentColor" />
+    </svg>
+  )
+}
+
 const items: NavItem[] = [
   { to: '/', label: 'หน้าแรก', end: true, icon: <IconHome /> },
-  { to: '/pre-wedding', label: 'Pre Wedding', icon: <IconPreWedding /> },
-  { to: '/wedding-day-photos', label: 'ภาพวันงาน', icon: <IconPhotos /> },
-  { to: '/backdrop', label: 'ทางเข้า', icon: <IconEntrance /> },
+  { to: '/pre-wedding', label: 'prewedding', icon: <IconPreWedding /> },
+  { to: '/vdo-present', label: 'VDO present', icon: <IconVdoPresent /> },
   { to: '/schedule', label: 'กำหนดการ', icon: <IconCalendar /> },
-  { to: '/seat', label: 'โต๊ะ', icon: <IconSeat /> },
-  { to: '/share', label: 'แชร์', icon: <IconShare /> },
-  { to: '/blessing', label: 'อวยพร', icon: <IconBlessing /> },
+  { to: '/wedding-day-photos', label: 'ภาพวันงาน', icon: <IconPhotos /> },
+  { to: '/seat', label: 'โต๊ะของฉัน', icon: <IconSeat /> },
 ]
 
 export function BottomNav() {
