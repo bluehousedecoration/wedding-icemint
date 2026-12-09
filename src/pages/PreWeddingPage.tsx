@@ -28,7 +28,7 @@ export function PreWeddingPage() {
 
       <div className="prewedding-stack">
         <section className="gallery-sheet prewedding-block video-section" aria-labelledby="vdo-present-heading">
-          <h2 id="vdo-present-heading" className="gallery-kicker">
+          <h2 id="vdo-present-heading" className="gallery-kicker gallery-kicker--spaced">
             {video.title}
           </h2>
           <p className="gallery-caption">{video.subtitle}</p>

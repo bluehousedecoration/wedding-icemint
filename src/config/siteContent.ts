@@ -147,9 +147,9 @@ export const siteContent = {
     photosTitle: 'รูป Pre-Wedding',
   },
 
-  /** VDO Presentation ก่อนงาน */
+  /** Behind the Scenes ก่อนงาน */
   video: {
-    title: 'VDO Presentation',
+    title: 'B E H I N D  T H E  S C E N E S - ICE & MINT',
     subtitle: 'เรื่องราวของเรา',
     mediaAlbumKey: 'vdo-present',
   } satisfies VideoSection,
@@ -212,8 +212,8 @@ export const siteContent = {
       },
       {
         id: 'vdo-present',
-        title: 'VDO Presentation',
-        detail: 'ขึ้นที่หน้า Pre Wedding หัวข้อ VDO Presentation',
+        title: 'Behind the Scenes (vdo-present)',
+        detail: 'ขึ้นที่หน้า Pre Wedding หัวข้อ B E H I N D… - ICE & MINT',
         kind: 'video',
       },
       {

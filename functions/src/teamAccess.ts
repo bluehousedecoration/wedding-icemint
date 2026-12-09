@@ -5,7 +5,7 @@ export const TEAM_ALBUMS = {
   prewedding: { title: 'Pre-Wedding', kind: 'photo' },
   'wedding-day': { title: 'ภาพวันงาน', kind: 'photo' },
   'wedding-backdrop': { title: 'ภาพ Backdrop ทางเข้า', kind: 'photo' },
-  'vdo-present': { title: 'VDO Present', kind: 'video' },
+  'vdo-present': { title: 'Behind the Scenes', kind: 'video' },
   'vdo-wedding-day': { title: 'วิดีโอวันงาน', kind: 'video' },
 } as const
 
