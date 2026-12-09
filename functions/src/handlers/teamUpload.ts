@@ -1,7 +1,10 @@
 import Busboy from 'busboy'
 import type { Request, Response } from 'express'
+import { invalidateAlbumListCache } from '../albumListCache'
 import { MAX_VIDEO_BYTES } from '../config'
 import { albumPrefix, getMediaBucket } from '../gcsMedia'
+import { buildPhotoThumb } from '../imageThumb'
+import { thumbObjectName } from '../mediaUrls'
 import {
   isSectionId,
   isWeddingDaySectionId,
@@ -136,6 +139,19 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
           resumable: false,
           metadata: { cacheControl: 'private, max-age=3600' },
         })
+
+        if (fileMime.startsWith('image/')) {
+          const thumbBuf = await buildPhotoThumb(fileBuffer)
+          if (thumbBuf) {
+            await bucket.file(thumbObjectName(objectName)).save(thumbBuf, {
+              contentType: 'image/webp',
+              resumable: false,
+              metadata: { cacheControl: 'public, max-age=31536000, immutable' },
+            })
+          }
+        }
+
+        invalidateAlbumListCache(albumPrefix(album))
 
         res.json({ ok: true, fileId: objectName, name: fileName })
       } catch (err) {

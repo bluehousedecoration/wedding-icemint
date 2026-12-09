@@ -92,7 +92,14 @@ export function MediaGalleryGrid({
               aria-label={`ดูรูป ${index + 1}`}
               onClick={() => setActiveIndex(index)}
             >
-              <img src={item.thumbUrl} alt="" loading="lazy" />
+              <img
+                src={item.thumbUrl}
+                alt=""
+                loading={index < 4 ? 'eager' : 'lazy'}
+                decoding="async"
+                fetchPriority={index === 0 ? 'high' : index < 4 ? 'auto' : 'low'}
+                sizes="(max-width: 480px) 50vw, 240px"
+              />
             </button>
           </li>
         ))}

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import { teamTokenMatches } from '../teamAccess'
-import { getMediaBucket, mimeOf, signedReadUrl } from '../gcsMedia'
+import { getMediaBucket, mimeOf } from '../gcsMedia'
+import { proxyFileUrl } from '../mediaUrls'
 import type { File } from '@google-cloud/storage'
 
 const DEVICE_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -39,6 +40,7 @@ async function listPrefix(
   video: boolean,
   page: number,
   pageSize: number,
+  publicBase: string,
 ) {
   const bucket = getMediaBucket()
   if (!bucket) return null
@@ -56,21 +58,22 @@ async function listPrefix(
   })
   const start = (page - 1) * pageSize
   const slice = matched.slice(start, start + pageSize)
-  const items = await Promise.all(
-    slice.map(async (file) => {
-      const mime = mimeOf(file)
-      const viewUrl = await signedReadUrl(file, 'inline')
-      const downloadUrl = await signedReadUrl(file, 'attachment')
-      return {
-        id: file.name,
-        name: captionOf(file),
-        mime,
-        viewUrl,
-        downloadUrl,
-        thumbUrl: viewUrl,
-      }
-    }),
-  )
+  const items = slice.map((file) => {
+    const mime = mimeOf(file)
+    const viewUrl = proxyFileUrl(publicBase, file.name)
+    const downloadUrl = proxyFileUrl(publicBase, file.name, { disposition: 'attachment' })
+    const thumbUrl = mime.startsWith('image/')
+      ? proxyFileUrl(publicBase, file.name, { variant: 'thumb' })
+      : viewUrl
+    return {
+      id: file.name,
+      name: captionOf(file),
+      mime,
+      viewUrl,
+      downloadUrl,
+      thumbUrl,
+    }
+  })
   return {
     page,
     pageSize,
@@ -80,7 +83,11 @@ async function listPrefix(
 }
 
 /** เจ้าภาพดูไฟล์แขกทั้งหมด ต้องมีรหัสทีมงาน */
-export async function handleGuestLibrary(req: Request, res: Response): Promise<void> {
+export async function handleGuestLibrary(
+  req: Request,
+  res: Response,
+  publicBase: string,
+): Promise<void> {
   const token = String(req.query.k ?? '')
   if (!teamTokenMatches(token)) {
     res.status(401).json({ error: 'unauthorized' })
@@ -89,7 +96,13 @@ export async function handleGuestLibrary(req: Request, res: Response): Promise<v
   const kind = kindOf(req.query.kind)
   const pageSize = Math.min(24, Math.max(1, Number(req.query.pageSize) || 12))
   const page = Math.max(1, Number(req.query.page) || 1)
-  const listed = await listPrefix(`${albumFor(kind)}/`, kind === 'video', page, pageSize)
+  const listed = await listPrefix(
+    `${albumFor(kind)}/`,
+    kind === 'video',
+    page,
+    pageSize,
+    publicBase,
+  )
   if (!listed) {
     res.status(503).json({ error: 'storage_not_configured' })
     return
@@ -98,7 +111,7 @@ export async function handleGuestLibrary(req: Request, res: Response): Promise<v
 }
 
 /** แขกดูเฉพาะไฟล์ที่เครื่องนี้ส่ง */
-export async function handleMine(req: Request, res: Response): Promise<void> {
+export async function handleMine(req: Request, res: Response, publicBase: string): Promise<void> {
   const key = String(req.query.key ?? '').trim().toLowerCase()
   if (!DEVICE_KEY.test(key)) {
     res.status(400).json({ error: 'invalid_key' })
@@ -112,6 +125,7 @@ export async function handleMine(req: Request, res: Response): Promise<void> {
     kind === 'video',
     page,
     pageSize,
+    publicBase,
   )
   if (!listed) {
     res.status(503).json({ error: 'storage_not_configured' })

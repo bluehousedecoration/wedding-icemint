@@ -5,7 +5,11 @@ import { handleFile } from './handlers/file'
 import { handleGuestLibrary, handleMine } from './handlers/guestLibrary'
 import { handleList } from './handlers/list'
 import { handleMove } from './handlers/move'
-import { handleCreateSection, handleListSections } from './handlers/sections'
+import {
+  handleCreateSection,
+  handleListSections,
+  handleSetSectionCover,
+} from './handlers/sections'
 import { handleShare } from './handlers/share'
 import { handleTeamPage } from './handlers/teamPage'
 import { handleTeamUpload } from './handlers/teamUpload'
@@ -84,7 +88,7 @@ function createApp(): express.Express {
 
   app.get('/media/sections', async (req, res) => {
     try {
-      await handleListSections(req, res)
+      await handleListSections(req, res, publicBaseFromReq(req))
     } catch {
       if (!res.headersSent) res.status(500).json({ error: 'list_failed' })
     }
@@ -96,6 +100,15 @@ function createApp(): express.Express {
       await handleCreateSection(req, res)
     } catch {
       if (!res.headersSent) res.status(500).json({ error: 'create_failed' })
+    }
+  })
+
+  app.post('/media/section-cover', async (req, res) => {
+    if (!rateLimitUpload(req, res, 60)) return
+    try {
+      await handleSetSectionCover(req, res, publicBaseFromReq(req))
+    } catch {
+      if (!res.headersSent) res.status(500).json({ error: 'cover_failed' })
     }
   })
 
@@ -119,7 +132,7 @@ function createApp(): express.Express {
   app.get('/media/guest', async (req, res) => {
     if (!rateLimitUpload(req, res, 200)) return
     try {
-      await handleGuestLibrary(req, res)
+      await handleGuestLibrary(req, res, publicBaseFromReq(req))
     } catch {
       if (!res.headersSent) res.status(500).json({ error: 'list_failed' })
     }
@@ -128,7 +141,7 @@ function createApp(): express.Express {
   app.get('/media/mine', async (req, res) => {
     if (!rateLimitUpload(req, res, 60)) return
     try {
-      await handleMine(req, res)
+      await handleMine(req, res, publicBaseFromReq(req))
     } catch {
       if (!res.headersSent) res.status(500).json({ error: 'list_failed' })
     }

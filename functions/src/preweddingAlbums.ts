@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto'
 import type { Bucket, File } from '@google-cloud/storage'
-import { mimeOf, signedReadUrl } from './gcsMedia'
+import { mimeOf } from './gcsMedia'
+import { proxyFileUrl } from './mediaUrls'
 
 export const PREWEDDING = 'prewedding'
 export const WEDDING_DAY = 'wedding-day'
@@ -22,6 +23,8 @@ export type StoredAlbum = {
   id: string
   title: string
   createdAt: string
+  /** path ในถัง เช่น prewedding/{id}/photo.jpg */
+  coverObjectName?: string
 }
 
 export type SectionSummary = {
@@ -29,6 +32,8 @@ export type SectionSummary = {
   title: string
   count: number
   coverUrl: string | null
+  /** path ในถังของรูปปก (ถ้ามี) */
+  coverId: string | null
 }
 
 export function isSectionId(value: string): boolean {
@@ -52,15 +57,32 @@ function parseAlbums(raw: Buffer): StoredAlbum[] {
     if (!Array.isArray(data.albums)) return []
     return data.albums.flatMap((item) => {
       if (!item || typeof item !== 'object') return []
-      const row = item as { id?: unknown; title?: unknown; createdAt?: unknown }
+      const row = item as {
+        id?: unknown
+        title?: unknown
+        createdAt?: unknown
+        coverObjectName?: unknown
+      }
       if (typeof row.id !== 'string' || !isSectionId(row.id)) return []
       const title = typeof row.title === 'string' ? row.title.trim() : ''
       if (!title) return []
+      let coverObjectName: string | undefined
+      if (typeof row.coverObjectName === 'string' && row.coverObjectName.trim()) {
+        const cover = row.coverObjectName.trim()
+        if (
+          cover.startsWith(`${PREWEDDING}/${row.id}/`) &&
+          !cover.includes('..') &&
+          !cover.endsWith('/')
+        ) {
+          coverObjectName = cover
+        }
+      }
       return [
         {
           id: row.id,
           title: title.slice(0, 40),
           createdAt: typeof row.createdAt === 'string' ? row.createdAt : '',
+          ...(coverObjectName ? { coverObjectName } : {}),
         },
       ]
     })
@@ -124,6 +146,83 @@ export async function createStoredAlbum(bucket: Bucket, title: string): Promise<
   throw new Error('album_conflict')
 }
 
+export async function setStoredAlbumCover(
+  bucket: Bucket,
+  sectionId: string,
+  objectName: string,
+): Promise<void> {
+  if (!isSectionId(sectionId) || !objectInSection(objectName, sectionId)) {
+    throw new Error('invalid_cover')
+  }
+  const file = bucket.file(objectName)
+  const [exists] = await file.exists()
+  if (!exists || !mimeOf(file).startsWith('image/')) {
+    throw new Error('invalid_cover')
+  }
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { albums, generation } = await readAlbumIndex(bucket)
+    const idx = albums.findIndex((item) => item.id === sectionId)
+    if (idx < 0) throw new Error('invalid_section')
+    const next = albums.map((item, i) =>
+      i === idx ? { ...item, coverObjectName: objectName } : item,
+    )
+    try {
+      await writeAlbumIndex(bucket, next, generation)
+      return
+    } catch (err) {
+      const code = (err as { code?: number }).code
+      if (code === 412 && attempt < 2) continue
+      throw err
+    }
+  }
+  throw new Error('album_conflict')
+}
+
+/** อัปเดต path ปกเมื่อย้ายไฟล์ในถัง */
+export async function remapCoverOnMove(
+  bucket: Bucket,
+  oldName: string,
+  newName: string,
+): Promise<void> {
+  const sectionId = sectionOfObject(newName)
+  if (!sectionId || !isSectionId(sectionId)) return
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { albums, generation } = await readAlbumIndex(bucket)
+    let changed = false
+    const next = albums.map((album) => {
+      if (album.coverObjectName !== oldName) return album
+      changed = true
+      return { ...album, coverObjectName: newName }
+    })
+    if (!changed) return
+    try {
+      await writeAlbumIndex(bucket, next, generation)
+      return
+    } catch (err) {
+      const code = (err as { code?: number }).code
+      if (code === 412 && attempt < 2) continue
+      throw err
+    }
+  }
+}
+
+function coverFileForAlbum(
+  album: StoredAlbum,
+  fileByName: Map<string, File>,
+  fallback: File | null,
+): File | null {
+  const pinned = album.coverObjectName
+  if (pinned) {
+    const file = fileByName.get(pinned)
+    if (file && mimeOf(file).startsWith('image/') && objectInSection(pinned, album.id)) {
+      return file
+    }
+  }
+  return fallback
+}
+
 function sectionOfPrefixedObject(
   name: string,
   prefix: string,
@@ -164,9 +263,13 @@ export async function listWeddingDayFiles(bucket: Bucket): Promise<File[]> {
   return files.filter((file) => sectionOfObject(file.name) !== null)
 }
 
-export async function summarizeSections(bucket: Bucket): Promise<SectionSummary[]> {
+export async function summarizeSections(
+  bucket: Bucket,
+  publicBase: string,
+): Promise<SectionSummary[]> {
   const { albums } = await readAlbumIndex(bucket)
   const files = await listPreweddingFiles(bucket)
+  const fileByName = new Map(files.map((file) => [file.name, file]))
   const groups = new Map<string, { count: number; cover: File | null; time: number }>()
 
   for (const album of albums) {
@@ -187,7 +290,8 @@ export async function summarizeSections(bucket: Bucket): Promise<SectionSummary[
     groups.set(section, row)
   }
 
-  const coverUrl = async (file: File | null) => (file ? signedReadUrl(file, 'inline') : null)
+  const coverUrl = async (file: File | null) =>
+    file ? proxyFileUrl(publicBase, file.name, { variant: 'thumb' }) : null
   const sections: SectionSummary[] = []
   const unsorted = groups.get(UNSORTED_ID)
   if (unsorted && unsorted.count > 0) {
@@ -196,17 +300,20 @@ export async function summarizeSections(bucket: Bucket): Promise<SectionSummary[
       title: 'ยังไม่จัด',
       count: unsorted.count,
       coverUrl: await coverUrl(unsorted.cover),
+      coverId: unsorted.cover?.name ?? null,
     })
   }
 
   const named = await Promise.all(
     albums.map(async (album) => {
       const row = groups.get(album.id) ?? { count: 0, cover: null, time: 0 }
+      const picked = coverFileForAlbum(album, fileByName, row.cover)
       return {
         id: album.id,
         title: album.title,
         count: row.count,
-        coverUrl: await coverUrl(row.cover),
+        coverUrl: await coverUrl(picked),
+        coverId: picked?.name ?? null,
       }
     }),
   )
@@ -221,13 +328,17 @@ export async function summarizeSections(bucket: Bucket): Promise<SectionSummary[
         title: id,
         count: row.count,
         coverUrl: await coverUrl(row.cover),
+        coverId: row.cover?.name ?? null,
       })),
   )
   sections.push(...orphans)
   return sections
 }
 
-export async function summarizeWeddingDaySections(bucket: Bucket): Promise<SectionSummary[]> {
+export async function summarizeWeddingDaySections(
+  bucket: Bucket,
+  publicBase: string,
+): Promise<SectionSummary[]> {
   const files = await listWeddingDayFiles(bucket)
   const groups = new Map<string, { count: number; cover: File | null; time: number }>()
 
@@ -249,7 +360,8 @@ export async function summarizeWeddingDaySections(bucket: Bucket): Promise<Secti
     groups.set(section, row)
   }
 
-  const coverUrl = async (file: File | null) => (file ? signedReadUrl(file, 'inline') : null)
+  const coverUrl = async (file: File | null) =>
+    file ? proxyFileUrl(publicBase, file.name, { variant: 'thumb' }) : null
   return Promise.all(
     WEDDING_DAY_SECTIONS.map(async (section) => {
       const row = groups.get(section.id) ?? { count: 0, cover: null, time: 0 }
@@ -258,6 +370,7 @@ export async function summarizeWeddingDaySections(bucket: Bucket): Promise<Secti
         title: section.title,
         count: row.count,
         coverUrl: await coverUrl(row.cover),
+        coverId: row.cover?.name ?? null,
       }
     }),
   )

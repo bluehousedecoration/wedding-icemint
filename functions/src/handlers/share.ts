@@ -3,6 +3,8 @@ import type { Request, Response } from 'express'
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from '../config'
 import { slugSourceLabel } from '../drive'
 import { albumPrefix, getMediaBucket } from '../gcsMedia'
+import { buildPhotoThumb } from '../imageThumb'
+import { thumbObjectName } from '../mediaUrls'
 
 type ShareType = 'photo' | 'video'
 
@@ -135,6 +137,17 @@ export async function handleShare(req: Request, res: Response): Promise<void> {
             },
           },
         })
+
+        if (type === 'photo') {
+          const thumbBuf = await buildPhotoThumb(fileBuffer)
+          if (thumbBuf) {
+            await bucket.file(thumbObjectName(objectName)).save(thumbBuf, {
+              contentType: 'image/webp',
+              resumable: false,
+              metadata: { cacheControl: 'public, max-age=31536000, immutable' },
+            })
+          }
+        }
 
         res.json({
           ok: true,

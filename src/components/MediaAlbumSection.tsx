@@ -15,7 +15,7 @@ function resolveAlbumKey(album: PhotoAlbum): MediaAlbumKey | undefined {
 export function MediaAlbumSection({ album, section }: MediaAlbumSectionProps) {
   const key = resolveAlbumKey(album)
   const { items, loading, error, hasMore, loadMore, loadingMore, enabled, demoMode } =
-    useMediaAlbum(key, 12, section)
+    useMediaAlbum(key, 18, section)
 
   if (!key) return null
 

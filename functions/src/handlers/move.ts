@@ -1,6 +1,14 @@
 import type { Request, Response } from 'express'
-import { getMediaBucket, mimeOf, objectNameFromId } from '../gcsMedia'
-import { isSectionId, PREWEDDING, readAlbumIndex, sectionOfObject } from '../preweddingAlbums'
+import { invalidateAlbumListCache } from '../albumListCache'
+import { albumPrefix, getMediaBucket, mimeOf, objectNameFromId } from '../gcsMedia'
+import { thumbObjectName } from '../mediaUrls'
+import {
+  isSectionId,
+  PREWEDDING,
+  readAlbumIndex,
+  remapCoverOnMove,
+  sectionOfObject,
+} from '../preweddingAlbums'
 import { teamTokenMatches } from '../teamAccess'
 
 const MAX_MOVE = 40
@@ -69,8 +77,18 @@ export async function handleMove(req: Request, res: Response): Promise<void> {
     const [taken] = await bucket.file(dest).exists()
     if (taken) dest = `${PREWEDDING}/${section}/${Date.now()}-${base}`
     await file.move(dest)
+    const thumbSrc = bucket.file(thumbObjectName(name))
+    const [hasThumb] = await thumbSrc.exists()
+    if (hasThumb) {
+      const thumbDest = thumbObjectName(dest)
+      const [thumbTaken] = await bucket.file(thumbDest).exists()
+      if (!thumbTaken) await thumbSrc.move(thumbDest)
+    }
+    await remapCoverOnMove(bucket, name, dest)
     moved += 1
   }
+
+  invalidateAlbumListCache(albumPrefix(PREWEDDING))
 
   res.json({ ok: true, moved })
 }

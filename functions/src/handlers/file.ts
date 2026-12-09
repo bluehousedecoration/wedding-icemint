@@ -1,10 +1,12 @@
 import type { Request, Response } from 'express'
 import { getMediaBucket, mimeOf, objectNameFromId } from '../gcsMedia'
+import { thumbObjectName } from '../mediaUrls'
 
 export async function handleFile(req: Request, res: Response): Promise<void> {
   const fileId = String(req.query.fileId ?? '')
   const disposition = req.query.disposition === 'attachment' ? 'attachment' : 'inline'
-  const objectName = objectNameFromId(fileId)
+  const variant = req.query.variant === 'thumb' ? 'thumb' : 'full'
+  let objectName = objectNameFromId(fileId)
 
   if (!objectName) {
     res.status(400).send('missing fileId')
@@ -15,6 +17,13 @@ export async function handleFile(req: Request, res: Response): Promise<void> {
   if (!bucket) {
     res.status(503).send('storage_not_configured')
     return
+  }
+
+  if (variant === 'thumb' && disposition === 'inline') {
+    const thumbName = thumbObjectName(objectName)
+    const thumb = bucket.file(thumbName)
+    const [thumbOk] = await thumb.exists()
+    if (thumbOk) objectName = thumbName
   }
 
   const file = bucket.file(objectName)
@@ -30,7 +39,11 @@ export async function handleFile(req: Request, res: Response): Promise<void> {
 
   res.setHeader('Content-Type', mime)
   res.setHeader('Content-Disposition', `${disposition}; filename="${encodeURIComponent(fileName)}"`)
-  res.setHeader('Cache-Control', 'private, max-age=300')
+  const cache =
+    disposition === 'inline'
+      ? 'public, max-age=3600, stale-while-revalidate=86400'
+      : 'private, max-age=300'
+  res.setHeader('Cache-Control', cache)
 
   file
     .createReadStream()

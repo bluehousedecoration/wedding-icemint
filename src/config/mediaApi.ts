@@ -1,4 +1,9 @@
 import { getGuestDeviceKey } from '../lib/guestDevice'
+import {
+  getCachedMediaList,
+  mediaListCacheKey,
+  setCachedMediaList,
+} from '../lib/mediaListCache'
 import { siteContent } from './siteContent'
 
 export type MediaAlbumKey =
@@ -58,6 +63,7 @@ export type MediaSection = {
   title: string
   count: number
   coverUrl: string | null
+  coverId?: string | null
 }
 
 export async function fetchMediaList(
@@ -76,12 +82,18 @@ export async function fetchMediaList(
   })
   if (section) params.set('section', section)
 
-  const res = await fetch(`${base}/media/list?${params}`, { cache: 'no-store' })
+  const cacheKey = mediaListCacheKey(album, page, pageSize, section)
+  const cached = getCachedMediaList(cacheKey)
+  if (cached) return cached
+
+  const res = await fetch(`${base}/media/list?${params}`)
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string }
     throw new Error(err.error ?? `list_failed_${res.status}`)
   }
-  return res.json() as Promise<MediaListResponse>
+  const data = (await res.json()) as MediaListResponse
+  setCachedMediaList(cacheKey, data)
+  return data
 }
 
 export type MediaSectionAlbum = Extract<MediaAlbumKey, 'prewedding' | 'wedding-day'>
@@ -131,6 +143,21 @@ export async function moveMediaFiles(sectionId: string, fileIds: string[]): Prom
   }
   const data = (await res.json()) as { moved?: number }
   return data.moved ?? 0
+}
+
+export async function setMediaSectionCover(
+  sectionId: string,
+  fileId: string,
+): Promise<MediaSection> {
+  const res = await postMediaJson(
+    '/media/section-cover',
+    teamBody({ section: sectionId, fileId }),
+  )
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(err.error ?? 'cover_failed')
+  }
+  return res.json() as Promise<MediaSection>
 }
 
 export async function fetchGuestLibrary(
