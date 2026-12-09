@@ -15,6 +15,7 @@
     "media:deploy": "node scripts/deploy-media-api.mjs",
     "media:verify": "node scripts/verify-media-api.mjs",
     "media:backfill-thumbs": "node scripts/backfill-photo-thumbs.mjs",
+    "media:set-cors": "node scripts/set-media-bucket-cors.mjs",
     "drive:oauth": "node scripts/drive-oauth-setup.mjs",
     "lint": "oxlint",
     "preview": "vite preview --base /"

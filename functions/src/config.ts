@@ -32,4 +32,5 @@ export function getAllowedOrigins(): string[] {
 }
 
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
-export const MAX_VIDEO_BYTES = 80 * 1024 * 1024
+/** วิดีโอทีมงาน — อัปตรง GCS (เกิน 32 MB ผ่าน Functions ไม่ได้) */
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024

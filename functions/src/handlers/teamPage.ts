@@ -1,5 +1,12 @@
 import type { Request, Response } from 'express'
-import { isTeamAlbum, TEAM_ALBUMS, TEAM_UPLOAD_TOKEN, teamTokenMatches } from '../teamAccess'
+import { MAX_VIDEO_BYTES } from '../config'
+import {
+  isTeamAlbum,
+  MAX_TEAM_PHOTO_BYTES,
+  TEAM_ALBUMS,
+  TEAM_UPLOAD_TOKEN,
+  teamTokenMatches,
+} from '../teamAccess'
 
 export function handleTeamPage(req: Request, res: Response): void {
   const album = String(req.params.album ?? '')
@@ -20,8 +27,10 @@ export function handleTeamPage(req: Request, res: Response): void {
   const needsPreweddingSection = album === 'prewedding'
   const needsWeddingDaySection = album === 'wedding-day'
   const needsSection = needsPreweddingSection || needsWeddingDaySection
+  const maxVideoMb = Math.round(MAX_VIDEO_BYTES / (1024 * 1024))
+  const maxPhotoMb = Math.round(MAX_TEAM_PHOTO_BYTES / (1024 * 1024))
   const hint = isVideo
-    ? 'เลือกไฟล์ MP4 แล้วกดส่ง คลิปจะขึ้นในหน้า Pre Wedding ของแขกทันที ไฟล์ละไม่เกิน 80 MB'
+    ? `เลือกไฟล์ MP4 แล้วกดส่ง (สูงสุด ${maxVideoMb} MB) ระบบจะบีบอัดให้เล่นลื่นบนมือถือ (~720p) แล้วขึ้นหน้า Pre Wedding`
     : needsPreweddingSection
       ? 'เลือกอัลบั้ม หรือตั้งชื่ออัลบั้มใหม่ แล้วส่งรูป แขกจะเห็นทีละอัลบั้ม ไฟล์ละไม่เกิน 25 MB'
       : needsWeddingDaySection
@@ -92,13 +101,41 @@ export function handleTeamPage(req: Request, res: Response): void {
     const needsSection = ${needsSection ? 'true' : 'false'}
     const needsPreweddingSection = ${needsPreweddingSection ? 'true' : 'false'}
     const needsWeddingDaySection = ${needsWeddingDaySection ? 'true' : 'false'}
+    const isVideoUpload = ${isVideo ? 'true' : 'false'}
+    const maxBytes = isVideoUpload ? ${MAX_VIDEO_BYTES} : ${MAX_TEAM_PHOTO_BYTES}
+    const maxMb = isVideoUpload ? ${maxVideoMb} : ${maxPhotoMb}
+  const directThreshold = 20 * 1024 * 1024
     document.getElementById('title').textContent = title
     const input = document.getElementById('files')
     const picked = document.getElementById('picked')
     const send = document.getElementById('send')
     const status = document.getElementById('status')
+    function formatMb(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(1)
+    }
+    function uploadError(code, fileBytes) {
+      if (code === 'file_too_large') {
+        return 'ไฟล์ใหญ่เกิน ' + maxMb + ' MB' + (fileBytes ? ' (ไฟล์นี้ ~' + formatMb(fileBytes) + ' MB)' : '')
+      }
+      if (code === 'invalid_mime') return 'ชนิดไฟล์ไม่รองรับ — ใช้ MP4 สำหรับวิดีโอ'
+      if (code === 'transcode_failed') return 'บีบอัดวิดีโอไม่สำเร็จ — ลองไฟล์ MP4 อื่นหรือติดต่อเจ้าภาพ'
+      if (code === 'invalid_section' || code === 'missing_section') return 'เลือกอัลบั้ม / หมวดก่อนส่ง'
+      return 'ส่งไม่สำเร็จ (' + code + ')'
+    }
+    function usesDirectUpload(file) {
+      return isVideoUpload || file.size > directThreshold
+    }
     input.addEventListener('change', () => {
-      const n = input.files.length
+      const files = Array.from(input.files || [])
+      const tooBig = files.find((f) => f.size > maxBytes)
+      if (tooBig) {
+        status.textContent = uploadError('file_too_large', tooBig.size)
+        input.value = ''
+        picked.textContent = 'ยังไม่ได้เลือก' + noun
+        send.disabled = true
+        return
+      }
+      const n = files.length
       picked.textContent = n ? 'เลือกแล้ว ' + n + ' ' + noun : 'ยังไม่ได้เลือก' + noun
       send.disabled = n === 0
       status.textContent = ''
@@ -176,19 +213,80 @@ export function handleTeamPage(req: Request, res: Response): void {
         send.disabled = false
         return
       }
-      let done = 0
-      for (const file of files) {
-        status.textContent = 'กำลังส่ง ' + (done + 1) + '/' + files.length + ' …'
+      async function sendDirect(file, section) {
+        const prepRes = await fetch('../media/team/prepare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            album,
+            token,
+            section: section || '',
+            fileName: file.name,
+            mime: file.type || (isVideoUpload ? 'video/mp4' : 'image/jpeg'),
+            size: file.size,
+          }),
+        })
+        if (!prepRes.ok) {
+          let code = String(prepRes.status)
+          try { code = (await prepRes.json()).error || code } catch (e) {}
+          throw new Error(uploadError(code, file.size))
+        }
+        const prep = await prepRes.json()
+        await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest()
+          xhr.open('PUT', prep.uploadUrl)
+          xhr.setRequestHeader('Content-Type', prep.contentType)
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable) {
+              status.textContent =
+                'กำลังส่ง… ' + Math.round((ev.loaded / ev.total) * 100) + '%'
+            }
+          }
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) resolve()
+            else reject(new Error('อัปโหลดไม่สำเร็จ (' + xhr.status + ')'))
+          }
+          xhr.onerror = () => reject(new Error('เน็ตขัดข้อง — ลอง Wi-Fi อื่น'))
+          xhr.send(file)
+        })
+        if (isVideoUpload) {
+          status.textContent = 'กำลังบีบอัดวิดีโอสำหรับมือถือ… (อาจใช้เวลาสักครู่)'
+        }
+        const doneRes = await fetch('../media/team/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ album, token, fileId: prep.fileId }),
+        })
+        if (!doneRes.ok) {
+          let code = String(doneRes.status)
+          try { code = (await doneRes.json()).error || code } catch (e) {}
+          throw new Error(uploadError(code, file.size))
+        }
+      }
+      async function sendMultipart(file, section) {
+        if (isVideoUpload) {
+          status.textContent = 'กำลังส่งและบีบอัดวิดีโอ…'
+        }
         const body = new FormData()
         body.append('album', album)
         body.append('token', token)
-        if (sectionId) body.append('section', sectionId)
+        if (section) body.append('section', section)
         body.append('file', file, file.name)
         const res = await fetch('../media/team', { method: 'POST', body })
         if (!res.ok) {
           let code = String(res.status)
           try { code = (await res.json()).error || code } catch (e) {}
-          status.textContent = 'ส่งไม่สำเร็จที่ไฟล์ ' + (done + 1) + ' (' + code + ')'
+          throw new Error(uploadError(code, file.size))
+        }
+      }
+      let done = 0
+      for (const file of files) {
+        status.textContent = 'กำลังส่ง ' + (done + 1) + '/' + files.length + ' …'
+        try {
+          if (usesDirectUpload(file)) await sendDirect(file, sectionId)
+          else await sendMultipart(file, sectionId)
+        } catch (err) {
+          status.textContent = (err && err.message) || 'ส่งไม่สำเร็จ'
           send.disabled = false
           return
         }
