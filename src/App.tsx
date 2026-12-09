@@ -3,6 +3,7 @@ import { guestQueryParam } from './lib/guestCode'
 import { HomePage } from './pages/HomePage'
 import { PhotosPage } from './pages/PhotosPage'
 import { PreWeddingPage } from './pages/PreWeddingPage'
+import { InvitationPage } from './pages/InvitationPage'
 import { VdoPresentPage } from './pages/VdoPresentPage'
 import { WeddingDayPhotosPage } from './pages/WeddingDayPhotosPage'
 import { SchedulePage } from './pages/SchedulePage'
@@ -28,7 +29,9 @@ function AppRoutes() {
       <Route path="/" element={isRootWithGuest ? <QrRedirect /> : <HomePage />} />
       <Route path="/pre-wedding" element={<PreWeddingPage />} />
       <Route path="/wedding-day-photos" element={<WeddingDayPhotosPage />} />
-      <Route path="/vdo-present" element={<VdoPresentPage />} />
+      <Route path="/our-story" element={<VdoPresentPage />} />
+      <Route path="/vdo-present" element={<Navigate to="/our-story" replace />} />
+      <Route path="/invitation" element={<InvitationPage />} />
       <Route path="/video" element={<VideoPage />} />
       <Route path="/photos" element={<PhotosPage />} />
       <Route path="/backdrop" element={<Navigate to="/wedding-day-photos" replace />} />

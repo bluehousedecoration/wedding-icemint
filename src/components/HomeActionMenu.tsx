@@ -14,7 +14,7 @@ export function HomeActionMenu() {
   const mapUrl = siteContent.venueMapUrl?.trim() ?? ''
 
   return (
-    <nav className="actions" aria-label="เมนูหลัก">
+    <nav className="actions home-menu-grid" aria-label="เมนูหลัก">
       {siteContent.homeMenu.map((item: HomeMenuItem) => {
         const className = `action${item.primary ? ' primary' : ''}`
 

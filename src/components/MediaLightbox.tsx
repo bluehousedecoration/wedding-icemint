@@ -7,6 +7,7 @@ type MediaLightboxProps = {
   canPrev: boolean
   canNext: boolean
   loadingMore: boolean
+  allowDownload?: boolean
   onPrev: () => void
   onNext: () => void
   onClose: () => void
@@ -236,6 +237,7 @@ export function MediaLightbox({
   canPrev,
   canNext,
   loadingMore,
+  allowDownload = true,
   onPrev,
   onNext,
   onClose,
@@ -309,11 +311,13 @@ export function MediaLightbox({
         {isVideo ? '' : ' · บีบนิ้วหรือแตะสองครั้งเพื่อซูม'}
         {loadingMore ? ' · กำลังโหลด…' : ''}
       </p>
-      <div className="media-lightbox-actions">
-        <a className="action primary" href={item.downloadUrl} download={item.name}>
-          บันทึกลงเครื่อง
-        </a>
-      </div>
+      {!isVideo && allowDownload ? (
+        <div className="media-lightbox-actions">
+          <a className="action primary" href={item.downloadUrl} download={item.name}>
+            บันทึกลงเครื่อง
+          </a>
+        </div>
+      ) : null}
     </div>
   )
 }

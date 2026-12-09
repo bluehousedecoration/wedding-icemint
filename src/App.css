@@ -200,6 +200,128 @@
   gap: 0.75rem;
 }
 
+.home-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.home-menu-grid .action {
+  border-radius: 1rem;
+  padding: 0.75rem 0.85rem;
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.home-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.home-hero {
+  margin-bottom: 0.25rem;
+}
+
+.home-lead {
+  font-size: 0.9rem;
+}
+
+.home-teaser {
+  padding: 1rem 1rem 1.1rem;
+}
+
+.home-teaser-head {
+  margin-bottom: 0.75rem;
+}
+
+.home-teaser-cta {
+  margin-top: 0.85rem;
+  width: 100%;
+}
+
+.home-teaser-empty {
+  margin: 0;
+}
+
+.home-prewedding-teaser {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.home-section-scroll {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.home-section-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.home-section-cover-wrap {
+  display: block;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border: 1px solid rgba(224, 186, 133, 0.55);
+  background: var(--w-cream-deep);
+}
+
+.home-section-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-section-cover-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--w-cream-deep);
+}
+
+.home-section-title {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--w-navy);
+}
+
+.home-section-count {
+  font-size: 0.65rem;
+  color: var(--w-dusty-blue);
+}
+
+.home-seat-hint {
+  margin-bottom: 0.5rem;
+}
+
+#behind-the-scenes {
+  scroll-margin-top: 5rem;
+}
+
+.invitation-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.invitation-flip-hint {
+  text-align: center;
+  margin: 0;
+}
+
 .action {
   display: block;
   text-align: center;
@@ -590,8 +712,8 @@ a.site-map-btn:active {
 .bottom-nav-inner {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 0.2rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.15rem;
   max-width: 28rem;
   margin: 0 auto;
   padding: 0.45rem 0.35rem;
@@ -640,9 +762,13 @@ a.site-map-btn:active {
 }
 
 .bottom-nav-label {
-  font-size: 0.58rem;
+  font-size: 0.5rem;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.15;
+  max-width: 3.35rem;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
   letter-spacing: 0.01em;
   text-align: center;
   max-width: 100%;
@@ -1184,6 +1310,39 @@ a.site-map-btn:active {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.media-video-list--compact {
+  gap: 0.65rem;
+}
+
+.media-video-preview-lock {
+  margin: 0 0 0.25rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px dashed var(--w-champagne);
+  background: rgba(224, 186, 133, 0.14);
+}
+
+.media-video-preview-lock-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--w-navy);
+}
+
+.media-video-preview-lock-detail,
+.media-video-preview-lock-countdown {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--w-dusty-blue);
+}
+
+.media-video-preview-lock-countdown {
+  margin-top: 0.35rem;
+  font-weight: 600;
+  color: var(--w-navy);
 }
 
 .media-video-card {

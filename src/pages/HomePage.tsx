@@ -1,9 +1,11 @@
-import { useCallback, useMemo, useState } from 'react'
-import { InvitationCardStack } from '../components/InvitationCardStack'
-import { GiftEnvelope, GiftScrollButton } from '../components/GiftEnvelope'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { GiftEnvelope } from '../components/GiftEnvelope'
 import { HomeActionMenu } from '../components/HomeActionMenu'
+import { HomePreweddingTeaser } from '../components/HomePreweddingTeaser'
 import { InvitationIntro } from '../components/InvitationIntro'
 import { InvitationVideoIntro } from '../components/InvitationVideoIntro'
+import { MediaVideoList } from '../components/MediaVideoList'
 import { PageLayout } from '../components/PageLayout'
 import { WeddingCountdown } from '../components/WeddingCountdown'
 import { siteContent } from '../config/siteContent'
@@ -14,62 +16,11 @@ import {
   markIntroFinishedThisDocument,
 } from '../lib/introSession'
 
-function HomeMainContent({
-  showInvitationCard,
-  frontUrl,
-  backUrl,
-  pdfLoading,
-}: {
-  showInvitationCard?: boolean
-  frontUrl: string | null
-  backUrl: string | null
-  pdfLoading: boolean
-}) {
-  return (
-    <>
-      <WeddingCountdown />
-
-      {showInvitationCard ? (
-        <InvitationCardStack
-          frontUrl={frontUrl}
-          backUrl={backUrl}
-          loading={pdfLoading}
-          fallbackImagePath={siteContent.invitationCardUrl}
-        />
-      ) : null}
-
-      {showInvitationCard ? <GiftScrollButton /> : null}
-
-      <header className="hero">
-        <p className="eyebrow">{siteContent.tagline}</p>
-        <h1>{siteContent.couple}</h1>
-        <p className="sub couple-names">{siteContent.coupleFullNames}</p>
-        <p className="sub">
-          ทุกช่วงเวลาที่ผ่านมา...ทำให้เราได้พบกัน
-          <br />
-          และทุกช่วงเวลาจากนี้... เราขอใช้ชีวิตกันไปในเส้นทางเดียวกันตลอดไป
-        </p>
-        <p className="date">{siteContent.weddingDate}</p>
-        <p className="venue">{siteContent.venue}</p>
-      </header>
-
-      <HomeActionMenu />
-
-      <GiftEnvelope />
-
-      <section className="hint">
-        <p>
-          สแกน QR บนการ์ดเชิญ → เปิดหน้าโต๊ะทันที (รหัสแขกไม่เปลี่ยนเมื่อย้ายโต๊ะ)
-        </p>
-      </section>
-    </>
-  )
-}
-
 export function HomePage() {
+  const location = useLocation()
   const pdfPath = siteContent.invitationCardPdfUrl?.trim() ?? ''
   const fallbackPath = siteContent.invitationCardUrl?.trim() ?? ''
-  const { frontUrl, backUrl, loading: pdfLoading } = useInvitationPdf(pdfPath || undefined)
+  const { frontUrl } = useInvitationPdf(pdfPath || undefined)
 
   const introImage = useMemo(() => {
     if (frontUrl) return frontUrl
@@ -93,16 +44,73 @@ export function HomePage() {
   const introPlaying =
     !introDone && introEnabled && (hasVideoIntro || hasCardIntro)
 
+  const { video } = siteContent
+
+  useEffect(() => {
+    if (location.hash !== '#gift-envelope') return
+    const id = window.requestAnimationFrame(() => {
+      document.getElementById('gift-envelope')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [location.hash, introDone])
+
   return (
-    <PageLayout>
-      <div className={introPlaying ? 'home-during-intro' : undefined}>
-        <HomeMainContent
-          showInvitationCard={introDone}
-          frontUrl={frontUrl}
-          backUrl={backUrl}
-          pdfLoading={pdfLoading}
-        />
+    <PageLayout contentClassName="page page--home">
+      <div className={`home-hub${introPlaying ? ' home-during-intro' : ''}`}>
+        <WeddingCountdown />
+
+        <header className="hero home-hero">
+          <p className="eyebrow">{siteContent.tagline}</p>
+          <h1>{siteContent.couple}</h1>
+          <p className="sub couple-names">{siteContent.coupleFullNames}</p>
+          <p className="sub home-lead">
+            ทุกช่วงเวลาที่ผ่านมา...ทำให้เราได้พบกัน
+            <br />
+            และทุกช่วงเวลาจากนี้... เราขอใช้ชีวิตกันไปในเส้นทางเดียวกันตลอดไป
+          </p>
+          <p className="date">{siteContent.weddingDate}</p>
+          <p className="venue">{siteContent.venue}</p>
+        </header>
+
+        <section className="gallery-sheet home-teaser" aria-labelledby="home-bts-heading">
+          <div className="home-teaser-head">
+            <h2 id="home-bts-heading" className="gallery-kicker">
+              {video.title}
+            </h2>
+            <p className="gallery-caption">{video.subtitle}</p>
+          </div>
+          {video.mediaAlbumKey ? (
+            <MediaVideoList albumKey={video.mediaAlbumKey} variant="compact" />
+          ) : (
+            <p className="coming-soon">วิดีโอจะเปิดให้ชมเร็ว ๆ นี้</p>
+          )}
+          <Link className="action home-teaser-cta" to="/pre-wedding#behind-the-scenes">
+            ดู Behind the Scenes
+          </Link>
+        </section>
+
+        <section className="gallery-sheet home-teaser" aria-labelledby="home-prewedding-heading">
+          <div className="home-teaser-head">
+            <h2 id="home-prewedding-heading" className="gallery-kicker">
+              รูป Pre-Wedding
+            </h2>
+            <p className="gallery-caption">แตะหมวดเพื่อดูต่อในอัลบั้มเต็ม</p>
+          </div>
+          <HomePreweddingTeaser />
+        </section>
+
+        <HomeActionMenu />
+
+        <GiftEnvelope />
+
+        <section className="hint home-seat-hint">
+          <p>สแกน QR บนการ์ดเชิญ → เปิดหน้าโต๊ะทันที (รหัสแขกไม่เปลี่ยนเมื่อย้ายโต๊ะ)</p>
+        </section>
       </div>
+
       {introPlaying && hasVideoIntro ? (
         <InvitationVideoIntro
           videoPath={introVideoPath}
@@ -113,7 +121,7 @@ export function HomePage() {
       {introPlaying && !hasVideoIntro && introImage ? (
         <InvitationIntro cardUrl={introImage} onComplete={onIntroComplete} />
       ) : null}
-      {!introDone && !hasVideoIntro && pdfLoading && !introImage ? (
+      {!introDone && !hasVideoIntro && !introImage && pdfPath ? (
         <p className="status intro-wait-card">กำลังเตรียมการ์ดเชิญ…</p>
       ) : null}
     </PageLayout>

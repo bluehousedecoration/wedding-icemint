@@ -23,6 +23,9 @@ export type VideoSection = {
   title: string
   subtitle: string
   mediaAlbumKey?: Extract<MediaAlbumKey, 'vdo-present' | 'vdo-wedding-day'>
+  /** ISO +07:00 — ก่อนเวลานี้เล่นได้แค่ previewSeconds */
+  unlockAt?: string
+  previewSeconds?: number
 }
 
 export type HomeMenuItem = {
@@ -50,16 +53,28 @@ export const siteContent = {
   homeMenu: [
     {
       id: 'pre-wedding',
-      label: 'prewedding',
-      detail: 'Short movie และรูป Pre-Wedding',
+      label: 'Pre Wedding',
+      detail: 'Behind the Scenes และรูปพรีเวดดิ้ง',
       to: '/pre-wedding',
       primary: true,
     },
     {
-      id: 'vdo-present',
-      label: 'VDO present',
-      detail: 'VDO Presentation — Behind the Scenes',
-      to: '/vdo-present',
+      id: 'our-story',
+      label: 'Our story',
+      detail: 'Short Movie Presentation',
+      to: '/our-story',
+    },
+    {
+      id: 'invitation',
+      label: 'ดูการ์ดเชิญ',
+      detail: 'พลิกการ์ดและรายละเอียดงาน',
+      to: '/invitation',
+    },
+    {
+      id: 'wedding-day-photos',
+      label: 'ภาพวันงาน',
+      detail: 'ภาพคู่บ่าวสาวและบรรยากาศในงาน',
+      to: '/wedding-day-photos',
     },
     {
       id: 'schedule',
@@ -68,15 +83,9 @@ export const siteContent = {
       to: '/schedule',
     },
     {
-      id: 'wedding-day-photos',
-      label: 'ภาพวันงาน',
-      detail: 'ภาพคู่บ่าวสาว (รวม backdrop ทางเข้า) และบรรยากาศภายในงาน',
-      to: '/wedding-day-photos',
-    },
-    {
       id: 'seat',
       label: 'โต๊ะของฉัน',
-      detail: 'สามารถพิมพ์ชื่อของท่านในการ์ดเพื่อหาโต๊ะที่นั่ง',
+      detail: 'พิมพ์ชื่อเพื่อหาโต๊ะที่นั่ง',
       to: '/seat',
     },
     {
@@ -135,10 +144,22 @@ export const siteContent = {
   },
 
   preWeddingPage: {
-    guestSubReady: 'ชม Short movie และรูป Pre-Wedding — แตะรูปเพื่อดูใหญ่และบันทึกได้',
+    guestSubReady: 'ชม Behind the Scenes และรูป Pre-Wedding — แตะรูปเพื่อดูใหญ่และบันทึกได้',
     guestSubDemo: 'แสดงตัวอย่างชั่วคราว — ตั้ง Drive ตาม docs/DRIVE-SETUP-TH.md',
     guestSubPending: 'กำลังเชื่อมวิดีโอและอัลบั้มจากช่างภาพ',
     photosTitle: 'รูป Pre-Wedding',
+  },
+
+  ourStoryPage: {
+    eyebrow: 'Our story',
+    title: 'Our story',
+    subtitle: 'Short Movie Presentation — คลิปสั้นพรีเวดดิ้ง',
+  },
+
+  invitationPage: {
+    eyebrow: 'การ์ดเชิญ',
+    title: 'ดูการ์ดเชิญ',
+    subtitle: 'Ice & Mint · 20 December 2026',
   },
 
   /** Behind the Scenes ก่อนงาน */
@@ -153,6 +174,8 @@ export const siteContent = {
     title: 'Short Movie Presentation',
     subtitle: 'คลิปสั้นพรีเวดดิ้ง',
     mediaAlbumKey: 'vdo-wedding-day',
+    unlockAt: '2026-12-20T20:00:00+07:00',
+    previewSeconds: 45,
   } satisfies VideoSection,
 
   photoAlbums: [
@@ -193,13 +216,13 @@ export const siteContent = {
       {
         id: 'vdo-present',
         title: 'Behind the Scenes (vdo-present)',
-        detail: 'ขึ้นที่หน้า Pre Wedding หัวข้อ B E H I N D… - ICE & MINT',
+        detail: 'หน้า Pre Wedding ด้านบน + ทีเซอร์หน้าแรก',
         kind: 'video',
       },
       {
         id: 'vdo-wedding-day',
         title: 'Short Movie Presentation',
-        detail: 'ขึ้นที่หน้า Pre Wedding หัวข้อ Short Movie Presentation',
+        detail: 'หน้า Our story — เปิดชมเต็ม 20:00 น. 20 ธ.ค. 2026',
         kind: 'video',
       },
     ],

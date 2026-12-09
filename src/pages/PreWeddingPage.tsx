@@ -10,7 +10,7 @@ const preweddingAlbum = siteContent.photoAlbums.find((item) => item.id === 'prew
 export function PreWeddingPage() {
   const apiReady = isMediaApiConfigured()
   const demo = siteContent.mediaDemoUntilDriveReady !== false && !apiReady
-  const { eventRecap, preWeddingPage } = siteContent
+  const { video, preWeddingPage } = siteContent
 
   return (
     <PageLayout title="Pre Wedding" contentClassName="page page--gallery">
@@ -28,15 +28,16 @@ export function PreWeddingPage() {
 
       <div className="prewedding-stack">
         <section
+          id="behind-the-scenes"
           className="gallery-sheet prewedding-block video-section"
-          aria-labelledby="short-movie-heading"
+          aria-labelledby="behind-the-scenes-heading"
         >
-          <h2 id="short-movie-heading" className="gallery-kicker">
-            {eventRecap.title}
+          <h2 id="behind-the-scenes-heading" className="gallery-kicker">
+            {video.title}
           </h2>
-          <p className="gallery-caption">{eventRecap.subtitle}</p>
-          {eventRecap.mediaAlbumKey ? (
-            <MediaVideoList albumKey={eventRecap.mediaAlbumKey} />
+          <p className="gallery-caption">{video.subtitle}</p>
+          {video.mediaAlbumKey ? (
+            <MediaVideoList albumKey={video.mediaAlbumKey} />
           ) : (
             <p className="coming-soon">วิดีโอจะเปิดให้ชมเร็ว ๆ นี้</p>
           )}
