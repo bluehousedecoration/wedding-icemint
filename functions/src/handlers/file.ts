@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import { getMediaBucket, mimeOf, objectNameFromId } from '../gcsMedia'
-import { thumbObjectName } from '../mediaUrls'
+import { isThumbAsset, thumbObjectName } from '../mediaUrls'
 
 export async function handleFile(req: Request, res: Response): Promise<void> {
   const fileId = String(req.query.fileId ?? '')
@@ -19,7 +19,7 @@ export async function handleFile(req: Request, res: Response): Promise<void> {
     return
   }
 
-  if (variant === 'thumb' && disposition === 'inline') {
+  if (variant === 'thumb' && disposition === 'inline' && !isThumbAsset(objectName)) {
     const thumbName = thumbObjectName(objectName)
     const thumb = bucket.file(thumbName)
     const [thumbOk] = await thumb.exists()

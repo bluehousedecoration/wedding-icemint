@@ -1,3 +1,7 @@
+export function isThumbAsset(objectName: string): boolean {
+  return objectName.toLowerCase().endsWith('.thumb.webp')
+}
+
 /** path รูปย่อถัดจากต้นฉบับ เช่น a/b.jpg → a/b.thumb.webp */
 export function thumbObjectName(objectName: string): string {
   const lastSlash = objectName.lastIndexOf('/')
@@ -6,6 +10,12 @@ export function thumbObjectName(objectName: string): string {
   const dot = base.lastIndexOf('.')
   const stem = dot > 0 ? base.slice(0, dot) : base
   return `${dir}${stem}.thumb.webp`
+}
+
+/** URL สำหรับแสดงรูปย่อ — ไม่ซ้อน variant ถ้า object เป็น thumb อยู่แล้ว */
+export function proxyThumbUrl(publicBase: string, objectName: string): string {
+  if (isThumbAsset(objectName)) return proxyFileUrl(publicBase, objectName)
+  return proxyFileUrl(publicBase, objectName, { variant: 'thumb' })
 }
 
 export function proxyFileUrl(

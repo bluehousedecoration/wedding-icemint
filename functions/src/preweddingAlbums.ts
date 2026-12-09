@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto'
 import type { Bucket, File } from '@google-cloud/storage'
 import { mimeOf } from './gcsMedia'
-import { proxyFileUrl } from './mediaUrls'
+import { isThumbAsset, proxyThumbUrl } from './mediaUrls'
 
 export const PREWEDDING = 'prewedding'
 export const WEDDING_DAY = 'wedding-day'
@@ -151,7 +151,11 @@ export async function setStoredAlbumCover(
   sectionId: string,
   objectName: string,
 ): Promise<void> {
-  if (!isSectionId(sectionId) || !objectInSection(objectName, sectionId)) {
+  if (
+    !isSectionId(sectionId) ||
+    !objectInSection(objectName, sectionId) ||
+    isThumbAsset(objectName)
+  ) {
     throw new Error('invalid_cover')
   }
   const file = bucket.file(objectName)
@@ -255,12 +259,16 @@ export function objectInSection(name: string, section: string): boolean {
 
 export async function listPreweddingFiles(bucket: Bucket): Promise<File[]> {
   const [files] = await bucket.getFiles({ prefix: `${PREWEDDING}/` })
-  return files.filter((file) => sectionOfObject(file.name) !== null)
+  return files.filter(
+    (file) => file.name && sectionOfObject(file.name) !== null && !isThumbAsset(file.name),
+  )
 }
 
 export async function listWeddingDayFiles(bucket: Bucket): Promise<File[]> {
   const [files] = await bucket.getFiles({ prefix: `${WEDDING_DAY}/` })
-  return files.filter((file) => sectionOfObject(file.name) !== null)
+  return files.filter(
+    (file) => file.name && sectionOfObject(file.name) !== null && !isThumbAsset(file.name),
+  )
 }
 
 export async function summarizeSections(
@@ -291,7 +299,7 @@ export async function summarizeSections(
   }
 
   const coverUrl = async (file: File | null) =>
-    file ? proxyFileUrl(publicBase, file.name, { variant: 'thumb' }) : null
+    file ? proxyThumbUrl(publicBase, file.name) : null
   const sections: SectionSummary[] = []
   const unsorted = groups.get(UNSORTED_ID)
   if (unsorted && unsorted.count > 0) {
@@ -361,7 +369,7 @@ export async function summarizeWeddingDaySections(
   }
 
   const coverUrl = async (file: File | null) =>
-    file ? proxyFileUrl(publicBase, file.name, { variant: 'thumb' }) : null
+    file ? proxyThumbUrl(publicBase, file.name) : null
   return Promise.all(
     WEDDING_DAY_SECTIONS.map(async (section) => {
       const row = groups.get(section.id) ?? { count: 0, cover: null, time: 0 }
