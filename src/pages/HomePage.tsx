@@ -104,7 +104,11 @@ export function HomePage() {
         />
       </div>
       {introPlaying && hasVideoIntro ? (
-        <InvitationVideoIntro videoPath={introVideoPath} onComplete={onIntroComplete} />
+        <InvitationVideoIntro
+          videoPath={introVideoPath}
+          coverTitle={siteContent.video.title}
+          onComplete={onIntroComplete}
+        />
       ) : null}
       {introPlaying && !hasVideoIntro && introImage ? (
         <InvitationIntro cardUrl={introImage} onComplete={onIntroComplete} />

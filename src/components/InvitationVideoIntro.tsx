@@ -7,10 +7,16 @@ const FADE_OUT_MS = 500
 
 type InvitationVideoIntroProps = {
   videoPath: string
+  /** ข้อความหน้าปกก่อนเล่นคลิป (ซ่อนเมื่อวิดีโอเริ่ม) */
+  coverTitle?: string
   onComplete: () => void
 }
 
-export function InvitationVideoIntro({ videoPath, onComplete }: InvitationVideoIntroProps) {
+export function InvitationVideoIntro({
+  videoPath,
+  coverTitle,
+  onComplete,
+}: InvitationVideoIntroProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const completedRef = useRef(false)
   const [phase, setPhase] = useState<'loading' | 'playing' | 'exit'>('loading')
@@ -124,13 +130,22 @@ export function InvitationVideoIntro({ videoPath, onComplete }: InvitationVideoI
 
   const src = publicAssetUrl(videoPath)
 
+  const coverLabel = coverTitle?.trim() || 'เปิดการ์ดเชิญ'
+  const showCover = phase === 'loading' && Boolean(coverTitle?.trim())
+
   return (
     <div
       className={`intro-overlay intro-video-overlay intro-video-phase-${phase}`}
       role="dialog"
       aria-modal="true"
-      aria-label="เปิดการ์ดเชิญ"
+      aria-label={coverLabel}
     >
+      {showCover ? (
+        <div className="intro-video-cover" aria-hidden="true">
+          <p className="intro-video-cover-title">{coverTitle}</p>
+        </div>
+      ) : null}
+
       <video
         ref={videoRef}
         className="intro-video"

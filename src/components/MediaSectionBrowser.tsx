@@ -74,11 +74,13 @@ export function MediaSectionBrowser({
       {visible.map((item) => (
         <li key={item.id}>
           <button type="button" className="section-card" onClick={() => setOpenId(item.id)}>
-            {item.coverUrl ? (
-              <img className="section-cover" src={item.coverUrl} alt="" />
-            ) : (
-              <span className="section-cover section-cover-empty" />
-            )}
+            <span className="section-cover-wrap">
+              {item.coverUrl ? (
+                <img className="section-cover" src={item.coverUrl} alt="" loading="lazy" decoding="async" />
+              ) : (
+                <span className="section-cover-empty" aria-hidden="true" />
+              )}
+            </span>
             <span className="section-copy">
               <span className="section-title">{item.title}</span>
               <span className="section-count">{item.count.toLocaleString('th-TH')} รูป</span>
