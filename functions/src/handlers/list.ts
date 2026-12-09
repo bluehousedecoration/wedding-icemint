@@ -125,6 +125,7 @@ export async function handleList(req: Request, res: Response, publicBase: string
     album,
     page,
     pageSize,
+    total: matched.length,
     hasMore: start + pageSize < matched.length,
     items,
   })

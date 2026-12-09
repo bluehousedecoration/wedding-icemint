@@ -7,6 +7,8 @@ type MediaGalleryGridProps = {
   loading: boolean
   error: string | null
   hasMore: boolean
+  /** จำนวนรูปทั้งหมดในอัลบั้ม — ใช้คำนวณ +N บนรูปสุดท้ายในกริด */
+  totalCount?: number | null
   loadingMore: boolean
   onLoadMore: () => void
   emptyMessage?: string
@@ -17,6 +19,7 @@ export function MediaGalleryGrid({
   loading,
   error,
   hasMore,
+  totalCount = null,
   loadingMore,
   onLoadMore,
   emptyMessage = 'ยังไม่มีรูปในอัลบั้มนี้',
@@ -81,31 +84,59 @@ export function MediaGalleryGrid({
   const canPrev = open && activeIndex > 0
   const canNext = open && (activeIndex < items.length - 1 || hasMore)
 
+  const lastIndex = items.length - 1
+  const remaining =
+    totalCount != null ? Math.max(0, totalCount - items.length) : hasMore ? 1 : 0
+  const showRemainingOnLast = lastIndex >= 0 && remaining > 0
+
+  const formatTotal = (n: number) => n.toLocaleString('th-TH')
+  const hintTotal =
+    totalCount != null ? totalCount : hasMore ? null : items.length
+
   return (
     <>
       <ul className="album-preview-grid" aria-label="อัลบั้มรูป">
-        {items.map((item, index) => (
-          <li key={item.id} className={index === 0 ? 'gallery-lead' : undefined}>
-            <button
-              type="button"
-              className="album-preview-thumb album-preview-btn"
-              aria-label={`ดูรูป ${index + 1}`}
-              onClick={() => setActiveIndex(index)}
-            >
-              <img
-                src={item.thumbUrl}
-                alt=""
-                loading={index < 4 ? 'eager' : 'lazy'}
-                decoding="async"
-                fetchPriority={index === 0 ? 'high' : index < 4 ? 'auto' : 'low'}
-                sizes="(max-width: 480px) 33vw, 180px"
-              />
-            </button>
-          </li>
-        ))}
+        {items.map((item, index) => {
+          const isLast = index === lastIndex
+          const showMoreBadge = isLast && showRemainingOnLast
+          const moreLabel =
+            totalCount != null ? `+${formatTotal(remaining)}` : '+'
+          const ariaMore =
+            totalCount != null && remaining > 0
+              ? ` ยังมีอีก ${formatTotal(remaining)} รูปในอัลบั้ม`
+              : hasMore
+                ? ' ยังมีรูปเพิ่มเติม'
+                : ''
+
+          return (
+            <li key={item.id} className={index === 0 ? 'gallery-lead' : undefined}>
+              <button
+                type="button"
+                className="album-preview-thumb album-preview-btn album-preview-thumb-wrap"
+                aria-label={`ดูรูป ${index + 1}${showMoreBadge ? ariaMore : ''}`}
+                onClick={() => setActiveIndex(index)}
+              >
+                <img
+                  src={item.thumbUrl}
+                  alt=""
+                  loading={index < 4 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  fetchPriority={index === 0 ? 'high' : index < 4 ? 'auto' : 'low'}
+                  sizes="(max-width: 480px) 33vw, 180px"
+                />
+                {showMoreBadge ? (
+                  <span className="album-preview-more-badge" aria-hidden="true">
+                    {moreLabel}
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          )
+        })}
       </ul>
       <p className="album-preview-hint">
-        {items.length} รูป{hasMore ? '+' : ''} · แตะเพื่อเปิด บีบนิ้วเพื่อซูม
+        {hintTotal != null ? `${formatTotal(hintTotal)} รูป` : `${formatTotal(items.length)} รูป+`} ·
+        แตะเพื่อเปิด บีบนิ้วเพื่อซูม
       </p>
       {hasMore ? (
         <button

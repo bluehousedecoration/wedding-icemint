@@ -12,7 +12,6 @@ export type MediaAlbumKey =
   | 'vdo-wedding-day'
   | 'prewedding'
   | 'wedding-day'
-  | 'wedding-backdrop'
 
 export type MediaListItem = {
   id: string
@@ -27,6 +26,7 @@ export type MediaListResponse = {
   album: string
   page: number
   pageSize: number
+  total?: number
   hasMore: boolean
   items: MediaListItem[]
 }
@@ -217,46 +217,3 @@ export async function fetchMyUploads(
   return res.json() as Promise<MediaListResponse>
 }
 
-export async function uploadGuestShare(
-  type: 'photo' | 'video',
-  sourceLabel: string,
-  guestName: string,
-  file: Blob,
-  fileName: string,
-  onProgress?: (percent: number) => void,
-): Promise<void> {
-  const base = getMediaApiBase()
-  if (!base) throw new Error('media_api_not_configured')
-
-  const form = new FormData()
-  form.append('type', type)
-  form.append('sourceLabel', sourceLabel.trim())
-  form.append('guestKey', getGuestDeviceKey())
-  form.append('guestName', guestName.trim())
-  form.append('file', file, fileName)
-
-  await new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${base}/media/share`)
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress?.(100)
-        resolve()
-        return
-      }
-      try {
-        const body = JSON.parse(xhr.responseText) as { error?: string }
-        reject(new Error(body.error?.trim() || 'upload_failed'))
-      } catch {
-        reject(new Error('upload_failed'))
-      }
-    }
-    xhr.onerror = () => reject(new Error('network_error'))
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable) {
-        onProgress?.(Math.round((ev.loaded / ev.total) * 100))
-      }
-    }
-    xhr.send(form)
-  })
-}

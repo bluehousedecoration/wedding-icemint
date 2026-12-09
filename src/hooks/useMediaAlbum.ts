@@ -24,6 +24,7 @@ export function useMediaAlbum(
   const [page, setPage] = useState(1)
   const [items, setItems] = useState<MediaListItem[]>([])
   const [hasMore, setHasMore] = useState(false)
+  const [total, setTotal] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -38,8 +39,10 @@ export function useMediaAlbum(
         if (append) return
         setLoading(true)
         setError(null)
-        setItems(getDemoMediaItems(albumKey))
+        const demoItems = getDemoMediaItems(albumKey)
+        setItems(demoItems)
         setHasMore(false)
+        setTotal(demoItems.length)
         setPage(1)
         setLoading(false)
         return
@@ -53,6 +56,7 @@ export function useMediaAlbum(
         const data = await fetchMediaList(albumKey, pageNum, pageSize, section, pinCover)
         setItems((prev) => (append ? [...prev, ...data.items] : data.items))
         setHasMore(data.hasMore)
+        if (typeof data.total === 'number') setTotal(data.total)
         setPage(pageNum)
       } catch (e) {
         setError(e instanceof Error ? e.message : 'โหลดไม่สำเร็จ')
@@ -69,6 +73,7 @@ export function useMediaAlbum(
     if (!enabled) {
       setItems([])
       setError(null)
+      setTotal(null)
       return
     }
     void loadPage(1, false)
@@ -79,5 +84,5 @@ export function useMediaAlbum(
     void loadPage(page + 1, true)
   }, [hasMore, loading, loadingMore, loadPage, page])
 
-  return { items, loading, loadingMore, error, hasMore, loadMore, enabled, demoMode }
+  return { items, loading, loadingMore, error, hasMore, total, loadMore, enabled, demoMode }
 }

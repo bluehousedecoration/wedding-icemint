@@ -1100,6 +1100,27 @@ a.site-map-btn:active {
   font: inherit;
 }
 
+.album-preview-thumb-wrap {
+  position: relative;
+}
+
+.album-preview-more-badge {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.45rem;
+  background: rgba(26, 32, 48, 0.78);
+  color: var(--w-white);
+  font-family: var(--heading);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(26, 32, 48, 0.25);
+  pointer-events: none;
+}
+
 .album-preview-thumb {
   display: block;
   aspect-ratio: 1;

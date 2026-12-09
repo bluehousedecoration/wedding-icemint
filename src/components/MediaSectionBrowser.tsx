@@ -65,6 +65,7 @@ export function MediaSectionBrowser({
           album={album}
           section={open.id}
           pinCover={open.coverId}
+          sectionPhotoCount={open.count}
         />
       </div>
     )
