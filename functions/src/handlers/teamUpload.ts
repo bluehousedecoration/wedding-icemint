@@ -1,7 +1,7 @@
 import Busboy from 'busboy'
 import type { Request, Response } from 'express'
 import { invalidateAlbumListCache } from '../albumListCache'
-import { MAX_VIDEO_BYTES } from '../config'
+import { MAX_INLINE_VIDEO_BYTES } from '../config'
 import { albumPrefix, getMediaBucket } from '../gcsMedia'
 import { buildPhotoThumb } from '../imageThumb'
 import { thumbObjectName } from '../mediaUrls'
@@ -40,7 +40,7 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
   return new Promise((resolve) => {
     const bb = Busboy({
       headers: req.headers,
-      limits: { fileSize: MAX_VIDEO_BYTES + 1024 },
+      limits: { fileSize: MAX_INLINE_VIDEO_BYTES + 1024 },
     })
     let album = ''
     let token = ''
@@ -83,7 +83,7 @@ export async function handleTeamUpload(req: Request, res: Response): Promise<voi
           return
         }
         const albumMeta = TEAM_ALBUMS[album]
-        const maxBytes = albumMeta.kind === 'video' ? MAX_VIDEO_BYTES : MAX_TEAM_PHOTO_BYTES
+        const maxBytes = albumMeta.kind === 'video' ? MAX_INLINE_VIDEO_BYTES : MAX_TEAM_PHOTO_BYTES
         if (fileTooLarge || (fileBuffer && fileBuffer.length > maxBytes)) {
           res.status(413).json({ error: 'file_too_large' })
           resolve()

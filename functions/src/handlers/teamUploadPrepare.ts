@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { MAX_VIDEO_BYTES } from '../config'
+import { MAX_VIDEO_BYTES, TEAM_VIDEO_CHUNK_BYTES } from '../config'
 import { getMediaBucket } from '../gcsMedia'
 import { resolveTeamObjectName, validateTeamMime } from '../teamObjectName'
 import {
@@ -73,7 +73,7 @@ export async function handleTeamUploadPrepare(req: Request, res: Response): Prom
       fileId: resolved.objectName,
       contentType: fileMime,
       maxBytes,
-      chunkBytes: 20 * 1024 * 1024,
+      chunkBytes: TEAM_VIDEO_CHUNK_BYTES,
     })
     return
   }

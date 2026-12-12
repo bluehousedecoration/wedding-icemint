@@ -237,8 +237,10 @@ const mediaApp = createApp()
 export const mediaApi = onRequest(
   {
     region: 'asia-southeast1',
-    memory: '4GiB',
-    timeoutSeconds: 540,
+    // ไฟล์วิดีโอทีม ~1–2 GB ถูกดาวน์โหลดมาบีบอัดใน /tmp ซึ่งกินแรม และอาจใช้เวลานาน
+    memory: '8GiB',
+    cpu: 2,
+    timeoutSeconds: 3600,
     cors: false,
     secrets: [
       'GOOGLE_SERVICE_ACCOUNT_JSON',

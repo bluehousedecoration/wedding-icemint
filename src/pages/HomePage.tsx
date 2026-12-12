@@ -117,7 +117,7 @@ export function HomePage() {
       {introPlaying && hasVideoIntro ? (
         <InvitationVideoIntro
           videoPath={introVideoPath}
-          coverTitle={siteContent.video.title}
+          coverTitle={siteContent.couple}
           onComplete={onIntroComplete}
         />
       ) : null}

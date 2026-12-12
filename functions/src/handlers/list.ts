@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { LIST_ALBUM_KEYS } from '../config'
+import { isShortMoviePreviewOnly, LIST_ALBUM_KEYS, SHORT_MOVIE_ALBUM } from '../config'
 import {
   fileMimeFromRow,
   getListedFiles,
@@ -102,10 +102,13 @@ export async function handleList(req: Request, res: Response, publicBase: string
 
   const start = (page - 1) * pageSize
   const slice = matched.slice(start, start + pageSize)
+  const hideFullMovie = album === SHORT_MOVIE_ALBUM && isShortMoviePreviewOnly()
   const items = slice.map((row) => {
     const mime = fileMimeFromRow(row.name, videoMode)
-    const viewUrl = proxyFileUrl(publicBase, row.name)
-    const downloadUrl = proxyFileUrl(publicBase, row.name, { disposition: 'attachment' })
+    const viewUrl = hideFullMovie ? '' : proxyFileUrl(publicBase, row.name)
+    const downloadUrl = hideFullMovie
+      ? ''
+      : proxyFileUrl(publicBase, row.name, { disposition: 'attachment' })
     const thumbUrl =
       mime.startsWith('image/') && !videoMode
         ? proxyFileUrl(publicBase, row.name, { variant: 'thumb' })

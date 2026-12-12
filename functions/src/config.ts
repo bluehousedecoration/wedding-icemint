@@ -31,5 +31,22 @@ export function getAllowedOrigins(): string[] {
 }
 
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
-/** วิดีโอทีมงาน — อัปตรง GCS (เกิน 32 MB ผ่าน Functions ไม่ได้) */
-export const MAX_VIDEO_BYTES = 200 * 1024 * 1024
+/** วิดีโอที่ส่งทั้งก้อนในคำขอเดียว — ไม่ตามขีดแบ่งชิ้น */
+export const MAX_INLINE_VIDEO_BYTES = 200 * 1024 * 1024
+/** วิดีโอทีมงานส่งเป็นชิ้น แล้วบีบอัด ~720p (ไฟล์กล้องมักเกิน 200 MB) */
+export const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
+export const TEAM_VIDEO_CHUNK_BYTES = 20 * 1024 * 1024
+
+/** Short Movie — ก่อนเวลานี้ไม่เสิร์ฟไฟล์เต็ม ให้แขกดูแค่ตัวอย่าง */
+export const SHORT_MOVIE_ALBUM = 'vdo-wedding-day'
+export const SHORT_MOVIE_UNLOCK_AT_MS = Date.parse('2026-12-20T20:00:00+07:00')
+
+export function isShortMoviePreviewOnly(now = Date.now()): boolean {
+  return now < SHORT_MOVIE_UNLOCK_AT_MS
+}
+
+export function formatByteLimit(bytes: number): string {
+  const gb = bytes / (1024 * 1024 * 1024)
+  if (gb >= 1 && Math.abs(gb - Math.round(gb)) < 1e-6) return `${Math.round(gb)} GB`
+  return `${Math.round(bytes / (1024 * 1024))} MB`
+}

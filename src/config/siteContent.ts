@@ -104,8 +104,8 @@ export const siteContent = {
   invitationCardUrl: '/invitation-card.jpg',
   /** แอนิเมชันเปิดการ์ดครั้งแรกต่อ session บนหน้าแรก */
   introEnabled: true,
-  /** VDO เปิดเว็บ (public/) — มีไฟล์จะใช้แทนแอนิเมชันการ์ด */
-  introVideoUrl: '/website_open_1080p4.mp4',
+  /** VDO เปิดเว็บ (public/) — 45 วินาทีแรกของ Short Movie, กดข้ามได้ */
+  introVideoUrl: '/intro-short-movie.mp4',
   /** true = แสดงรูป/VDO ตัวอย่างเมื่อยังไม่ตั้ง VITE_MEDIA_API_BASE */
   mediaDemoUntilDriveReady: true,
   weddingDate: '20 December 2026',

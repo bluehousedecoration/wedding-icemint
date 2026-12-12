@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { MediaListItem } from '../config/mediaApi'
+import { siteContent } from '../config/siteContent'
 import { useMediaAlbum } from '../hooks/useMediaAlbum'
 import type { MediaAlbumKey } from '../config/mediaApi'
 import { formatUnlockCountdown, useMediaUnlock } from '../hooks/useMediaUnlock'
+import { publicAssetUrl } from '../lib/assetUrl'
 import { MediaLightbox } from './MediaLightbox'
 
 type MediaVideoListProps = {
@@ -36,13 +38,18 @@ function PreviewVideoPlayer({
     [previewLocked, previewSeconds],
   )
 
+  const teaserSrc = publicAssetUrl(siteContent.introVideoUrl)
+  const playSrc = previewLocked ? teaserSrc : src
+
   return (
     <video
       className="media-video-player"
       controls
+      controlsList="nodownload"
       playsInline
       preload="metadata"
-      src={src}
+      src={playSrc}
+      onContextMenu={(event) => event.preventDefault()}
       onTimeUpdate={(e) => clamp(e.currentTarget)}
       onSeeking={(e) => clamp(e.currentTarget)}
       onPlay={(e) => {
@@ -119,7 +126,7 @@ export function MediaVideoList({
             previewSeconds={previewSeconds}
             previewLocked={previewLocked}
           />
-          {!compact ? <p className="media-video-name">{item.name}</p> : null}
+          {!compact && !previewLocked ? <p className="media-video-name">{item.name}</p> : null}
           {allowFullscreen ? (
             <div
               className={

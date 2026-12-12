@@ -27,7 +27,11 @@ function runFfmpeg(binary: string, args: string[]): Promise<void> {
   })
 }
 
-async function transcodeFile(inputPath: string, outputPath: string): Promise<void> {
+async function transcodeFile(
+  inputPath: string,
+  outputPath: string,
+  preset: 'fast' | 'veryfast',
+): Promise<void> {
   const binary = ffmpegPath || 'ffmpeg'
   const args = [
     '-nostdin',
@@ -39,7 +43,7 @@ async function transcodeFile(inputPath: string, outputPath: string): Promise<voi
     '-c:v',
     'libx264',
     '-preset',
-    'fast',
+    preset,
     '-profile:v',
     'main',
     '-pix_fmt',
@@ -74,7 +78,11 @@ export async function compressTeamVideoInBucket(
   const file = bucket.file(objectName)
   try {
     await file.download({ destination: inPath })
-    await transcodeFile(inPath, outPath)
+    const stat = await fs.stat(inPath)
+    const preset = stat.size > 200 * 1024 * 1024 ? 'veryfast' : 'fast'
+    console.log('[team] transcode', objectName, stat.size, preset)
+    await transcodeFile(inPath, outPath, preset)
+    await fs.unlink(inPath).catch(() => {})
     await bucket.upload(outPath, {
       destination: objectName,
       resumable: false,

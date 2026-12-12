@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { MAX_VIDEO_BYTES } from '../config'
+import { formatByteLimit, MAX_VIDEO_BYTES } from '../config'
 import {
   isTeamAlbum,
   MAX_TEAM_PHOTO_BYTES,
@@ -27,10 +27,11 @@ export function handleTeamPage(req: Request, res: Response): void {
   const needsPreweddingSection = album === 'prewedding'
   const needsWeddingDaySection = album === 'wedding-day'
   const needsSection = needsPreweddingSection || needsWeddingDaySection
-  const maxVideoMb = Math.round(MAX_VIDEO_BYTES / (1024 * 1024))
   const maxPhotoMb = Math.round(MAX_TEAM_PHOTO_BYTES / (1024 * 1024))
+  const maxVideoLabel = formatByteLimit(MAX_VIDEO_BYTES)
+  const videoLanding = album === 'vdo-wedding-day' ? 'หน้า Our story' : 'หน้า Pre Wedding'
   const hint = isVideo
-    ? `เลือกไฟล์ MP4 แล้วกดส่ง (สูงสุด ${maxVideoMb} MB) ระบบจะบีบอัดให้เล่นลื่นบนมือถือ (~720p) แล้วขึ้นหน้า Pre Wedding`
+    ? `เลือกไฟล์ MP4 แล้วกดส่ง (สูงสุด ${maxVideoLabel}) ระบบจะบีบอัดให้เล่นลื่นบนมือถือ (~720p) แล้วขึ้น${videoLanding}`
     : needsPreweddingSection
       ? 'เลือกอัลบั้ม หรือตั้งชื่ออัลบั้มใหม่ แล้วส่งรูป แขกจะเห็นทีละอัลบั้ม ไฟล์ละไม่เกิน 25 MB'
       : needsWeddingDaySection
@@ -103,7 +104,7 @@ export function handleTeamPage(req: Request, res: Response): void {
     const needsWeddingDaySection = ${needsWeddingDaySection ? 'true' : 'false'}
     const isVideoUpload = ${isVideo ? 'true' : 'false'}
     const maxBytes = isVideoUpload ? ${MAX_VIDEO_BYTES} : ${MAX_TEAM_PHOTO_BYTES}
-    const maxMb = isVideoUpload ? ${maxVideoMb} : ${maxPhotoMb}
+    const maxLabel = ${JSON.stringify(isVideo ? maxVideoLabel : `${maxPhotoMb} MB`)}
   const directThreshold = 20 * 1024 * 1024
     document.getElementById('title').textContent = title
     const input = document.getElementById('files')
@@ -115,7 +116,7 @@ export function handleTeamPage(req: Request, res: Response): void {
     }
     function uploadError(code, fileBytes) {
       if (code === 'file_too_large') {
-        return 'ไฟล์ใหญ่เกิน ' + maxMb + ' MB' + (fileBytes ? ' (ไฟล์นี้ ~' + formatMb(fileBytes) + ' MB)' : '')
+        return 'ไฟล์ใหญ่เกิน ' + maxLabel + (fileBytes ? ' (ไฟล์นี้ ~' + formatMb(fileBytes) + ' MB)' : '')
       }
       if (code === 'invalid_mime') return 'ชนิดไฟล์ไม่รองรับ — ใช้ MP4 สำหรับวิดีโอ'
       if (code === 'transcode_failed') return 'บีบอัดวิดีโอไม่สำเร็จ — ลองไฟล์ MP4 อื่นหรือติดต่อเจ้าภาพ'
@@ -281,7 +282,9 @@ export function handleTeamPage(req: Request, res: Response): void {
           })
         }
         if (isVideoUpload) {
-          status.textContent = 'กำลังบีบอัดวิดีโอสำหรับมือถือ… (อาจใช้เวลาสักครู่)'
+          status.textContent = file.size > 200 * 1024 * 1024
+            ? 'กำลังบีบอัดวิดีโอสำหรับมือถือ… ไฟล์ใหญ่ อาจใช้เวลาหลายนาที อย่าปิดหน้านี้'
+            : 'กำลังบีบอัดวิดีโอสำหรับมือถือ… (อาจใช้เวลาสักครู่)'
         }
         const doneRes = await fetch('../media/team/complete', {
           method: 'POST',

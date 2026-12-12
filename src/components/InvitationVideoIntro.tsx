@@ -152,7 +152,9 @@ export function InvitationVideoIntro({
         src={src}
         playsInline
         preload="auto"
+        controlsList="nodownload"
         aria-hidden="true"
+        onContextMenu={(event) => event.preventDefault()}
       />
 
       {phase === 'loading' && needsTapToStart ? (

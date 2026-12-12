@@ -1,6 +1,6 @@
 import Busboy from 'busboy'
 import type { Request, Response } from 'express'
-import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from '../config'
+import { MAX_INLINE_VIDEO_BYTES, MAX_PHOTO_BYTES } from '../config'
 import { slugSourceLabel } from '../drive'
 import { albumPrefix, getMediaBucket } from '../gcsMedia'
 import { buildPhotoThumb } from '../imageThumb'
@@ -42,7 +42,7 @@ export async function handleShare(req: Request, res: Response): Promise<void> {
   }
 
   return new Promise((resolve) => {
-    const bb = Busboy({ headers: req.headers, limits: { fileSize: MAX_VIDEO_BYTES + 1024 } })
+    const bb = Busboy({ headers: req.headers, limits: { fileSize: MAX_INLINE_VIDEO_BYTES + 1024 } })
     let type: ShareType | null = null
     let sourceLabel = ''
     let guestKey = ''
@@ -99,7 +99,7 @@ export async function handleShare(req: Request, res: Response): Promise<void> {
           return
         }
 
-        const max = type === 'photo' ? MAX_PHOTO_BYTES : MAX_VIDEO_BYTES
+        const max = type === 'photo' ? MAX_PHOTO_BYTES : MAX_INLINE_VIDEO_BYTES
         if (fileBuffer.length > max) {
           res.status(413).json({ error: 'file_too_large' })
           resolve()

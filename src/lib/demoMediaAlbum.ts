@@ -7,11 +7,11 @@ export function getDemoMediaItems(albumKey: MediaAlbumKey): MediaListItem[] {
     albumKey === 'vdo-present' || albumKey === 'vdo-wedding-day'
 
   if (isVideo) {
-    const src = publicAssetUrl('/website_open_1080p4.mp4')
+    const src = publicAssetUrl('/intro-short-movie.mp4')
     return [
       {
         id: `demo-${albumKey}-v1`,
-        name: 'website_open_1080p4.mp4',
+        name: 'intro-short-movie.mp4',
         mime: 'video/mp4',
         viewUrl: src,
         downloadUrl: src,

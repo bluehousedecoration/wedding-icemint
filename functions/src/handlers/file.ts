@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express'
+import { isShortMoviePreviewOnly, SHORT_MOVIE_ALBUM } from '../config'
 import { getMediaBucket, mimeOf, objectNameFromId } from '../gcsMedia'
 import { isThumbAsset, thumbObjectName } from '../mediaUrls'
 
@@ -10,6 +11,11 @@ export async function handleFile(req: Request, res: Response): Promise<void> {
 
   if (!objectName) {
     res.status(400).send('missing fileId')
+    return
+  }
+
+  if (objectName.startsWith(`${SHORT_MOVIE_ALBUM}/`) && isShortMoviePreviewOnly()) {
+    res.status(403).send('preview_only')
     return
   }
 

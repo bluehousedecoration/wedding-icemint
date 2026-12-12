@@ -1,5 +1,6 @@
 import Busboy from 'busboy'
 import type { Request, Response } from 'express'
+import { MAX_VIDEO_BYTES, TEAM_VIDEO_CHUNK_BYTES } from '../config'
 import { getMediaBucket, objectNameFromId } from '../gcsMedia'
 import { chunkPartPath } from '../teamChunkStorage'
 import { isTeamAlbum, teamTokenMatches } from '../teamAccess'
@@ -79,6 +80,7 @@ export async function handleTeamUploadChunk(req: Request, res: Response): Promis
           resolve()
           return
         }
+        const maxChunks = Math.ceil(MAX_VIDEO_BYTES / TEAM_VIDEO_CHUNK_BYTES)
         if (
           !Number.isInteger(chunkIndex) ||
           chunkIndex < 0 ||
@@ -87,6 +89,11 @@ export async function handleTeamUploadChunk(req: Request, res: Response): Promis
           chunkIndex >= totalChunks
         ) {
           res.status(400).json({ error: 'invalid_chunk' })
+          resolve()
+          return
+        }
+        if (totalChunks > maxChunks) {
+          res.status(413).json({ error: 'file_too_large' })
           resolve()
           return
         }

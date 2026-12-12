@@ -293,7 +293,15 @@ export function MediaLightbox({
       ) : null}
       <div className={`media-lightbox-body${showNav ? '' : ' media-lightbox-body--solo'}`}>
         {isVideo ? (
-          <video key={item.id} controls playsInline src={item.viewUrl} className="media-lightbox-video" />
+          <video
+            key={item.id}
+            controls
+            controlsList="nodownload"
+            playsInline
+            src={item.viewUrl}
+            className="media-lightbox-video"
+            onContextMenu={(event) => event.preventDefault()}
+          />
         ) : (
           <ZoomablePhoto
             key={item.id}
